@@ -6,7 +6,10 @@
   "description": "Visual client: HUD modules and glass ClickGUI",
   "authors": ["sos0chek"],
   "environment": "client",
-  "entrypoints": { "client": ["dev.sos0chek.Sos0chekClient"] },
+  "entrypoints": {
+    "client": ["dev.sos0chek.Sos0chekClient"]
+  },
+  "mixins": ["sos0chek.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.11",
