@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "sos0chek",
+  "version": "${version}",
+  "name": "sos0chek",
+  "description": "Visual client: HUD modules and glass ClickGUI",
+  "authors": ["sos0chek"],
+  "environment": "client",
+  "entrypoints": { "client": ["dev.sos0chek.Sos0chekClient"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
