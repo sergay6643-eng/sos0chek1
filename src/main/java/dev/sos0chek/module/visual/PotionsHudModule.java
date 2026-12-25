@@ -1,49 +1,83 @@
 package dev.sos0chek.module.visual;
 
-import dev.sos0chek.module.Category;
-import dev.sos0chek.module.Module;
+import dev.sos0chek.module.HudModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffectUtil;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
-public class PotionsHudModule extends Module {
+public class PotionsHudModule extends HudModule {
     public PotionsHudModule() {
-        super("PotionsHud", "Shows active potion effects with duration", Category.HUD);
+        super("PotionsHud", "Shows active potion effects with duration");
+        this.x = 300;
+        this.y = 100;
+    }
+
+    private List<StatusEffectInstance> getEffects(MinecraftClient client) {
+        List<StatusEffectInstance> list = new ArrayList<>();
+        if (client.player == null) return list;
+        list.addAll(client.player.getStatusEffects());
+        list.sort(Comparator.comparingInt(StatusEffectInstance::getDuration));
+        return list;
+    }
+
+    private String formatEffect(StatusEffectInstance effect) {
+        String name = Text.translatable(effect.getTranslationKey()).getString();
+        int ticks = effect.getDuration();
+        String dur;
+        if (ticks < 0) {
+            dur = "**:**";
+        } else {
+            int totalSeconds = ticks / 20;
+            dur = String.format("%d:%02d", totalSeconds / 60, totalSeconds % 60);
+        }
+        return name + " " + dur;
     }
 
     @Override
-    public void onRender(DrawContext context, float tickDelta) {
+    public int getWidth(MinecraftClient client) {
+        List<StatusEffectInstance> effects = getEffects(client);
+        if (effects.isEmpty()) return 90;
+        int max = 0;
+        for (StatusEffectInstance e : effects) {
+            max = Math.max(max, client.textRenderer.getWidth(formatEffect(e)));
+        }
+        return max + 8;
+    }
+
+    @Override
+    public int getHeight(MinecraftClient client) {
+        List<StatusEffectInstance> effects = getEffects(client);
+        if (effects.isEmpty()) return 16;
+        return effects.size() * 12 + 2;
+    }
+
+    @Override
+    public void renderContent(DrawContext context, float tickDelta, boolean editMode) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
+        if (!editMode && client.player == null) return;
+        List<StatusEffectInstance> effects = getEffects(client);
+        int w = getWidth(client);
+        int h = getHeight(client);
 
-        Collection<StatusEffectInstance> activeEffects = client.player.getStatusEffects();
-        if (activeEffects.isEmpty()) return;
+        context.fill(x, y, x + w, y + h, 0x80000000);
 
-        List<StatusEffectInstance> effects = new ArrayList<>(activeEffects);
-        effects.sort(Comparator.comparingInt(StatusEffectInstance::getDuration));
+        if (effects.isEmpty()) {
+            if (editMode) {
+                context.drawTextWithShadow(client.textRenderer, "PotionsHud", x + 4, y + 4, 0xFFAAAAAA);
+            }
+            return;
+        }
 
-        int screenW = client.getWindow().getScaledWidth();
-        int screenH = client.getWindow().getScaledHeight();
-
-        int y = screenH - 80 - effects.size() * 12;
+        int rowY = y + 1;
         for (StatusEffectInstance effect : effects) {
-            String name = effect.getEffectType().value().getName().getString();
-            Text duration = StatusEffectUtil.getDurationText(effect, 1.0f, 20.0f);
-            String text = name + " " + duration.getString();
-
-            int textWidth = client.textRenderer.getWidth(text);
-            int x = screenW - textWidth - 4;
-
-            context.fill(x - 2, y - 2, x + textWidth + 2, y + 10, 0x80000000);
-            context.drawTextWithShadow(client.textRenderer, text, x, y, 0xFFFFFFFF);
-            y += 12;
+            String text = formatEffect(effect);
+            context.drawTextWithShadow(client.textRenderer, text, x + 4, rowY, 0xFFFFFFFF);
+            rowY += 12;
         }
     }
 }
