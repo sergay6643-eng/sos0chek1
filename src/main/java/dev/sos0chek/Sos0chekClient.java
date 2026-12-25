@@ -15,6 +15,8 @@ public class Sos0chekClient implements ClientModInitializer {
     public static final String MOD_ID = "sos0chek";
     public static final String MOD_NAME = "sos0chek";
     public static final String VERSION = "1.0.0";
+    private static final KeyBinding.Category CATEGORY =
+        KeyBinding.Category.create(Identifier.of(MOD_ID, "general"));
     public static ModuleManager moduleManager;
     public static ConfigManager configManager;
     private static KeyBinding clickGuiKey;
