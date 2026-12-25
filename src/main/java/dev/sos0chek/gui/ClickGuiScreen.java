@@ -47,25 +47,37 @@ public class ClickGuiScreen extends Screen {
         }
         context.drawTextWithShadow(this.textRenderer, "Click: toggle | Right Shift: close", panelX + 10, panelY + PANEL_HEIGHT - 14, 0xFF667788);
     }
-    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int panelX = (this.width - PANEL_WIDTH) / 2, panelY = (this.height - PANEL_HEIGHT) / 2;
-        int sidebarX = panelX, sidebarY = panelY + HEADER_HEIGHT, catY = sidebarY + 8;
-        for (Category cat : Category.values()) {
-            if (mouseX >= sidebarX && mouseX <= sidebarX + SIDEBAR_WIDTH && mouseY >= catY && mouseY <= catY + 20) { selectedCategory = cat; return true; }
-            catY += 24;
+   @Override
+public boolean mouseClicked(Click click, boolean doubled) {
+    double mouseX = click.x();
+    double mouseY = click.y();
+    int button = click.input().button();
+
+    int panelX = (this.width - PANEL_WIDTH) / 2, panelY = (this.height - PANEL_HEIGHT) / 2;
+    int sidebarX = panelX, sidebarY = panelY + HEADER_HEIGHT, catY = sidebarY + 8;
+    for (Category cat : Category.values()) {
+        if (mouseX >= sidebarX && mouseX <= sidebarX + SIDEBAR_WIDTH && mouseY >= catY && mouseY <= catY + 20) {
+            selectedCategory = cat;
+            return true;
         }
-        int modulesX = sidebarX + SIDEBAR_WIDTH + 8, modulesY = sidebarY + 8, moduleWidth = PANEL_WIDTH - SIDEBAR_WIDTH - 16;
-        List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory);
-        int modY = modulesY;
-        for (Module module : modules) {
-            if (mouseX >= modulesX && mouseX <= modulesX + moduleWidth && mouseY >= modY && mouseY <= modY + 18) {
-                if (button == 0) { module.toggle(); Sos0chekClient.configManager.save(); }
-                return true;
-            }
-            modY += 22;
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
+        catY += 24;
     }
+
+    int modulesX = sidebarX + SIDEBAR_WIDTH + 8, modulesY = sidebarY + 8, moduleWidth = PANEL_WIDTH - SIDEBAR_WIDTH - 16;
+    List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory);
+    int modY = modulesY;
+    for (Module module : modules) {
+        if (mouseX >= modulesX && mouseX <= modulesX + moduleWidth && mouseY >= modY && mouseY <= modY + 18) {
+            if (button == 0) {
+                module.toggle();
+                Sos0chekClient.configManager.save();
+            }
+            return true;
+        }
+        modY += 22;
+    }
+    return super.mouseClicked(click, doubled);
+}
     private void drawBorder(DrawContext ctx, int x, int y, int w, int h, int color) {
         ctx.fill(x, y, x + w, y + 1, color); ctx.fill(x, y + h - 1, x + w, y + h, color);
         ctx.fill(x, y, x + 1, y + h, color); ctx.fill(x + w - 1, y, x + w, y + h, color);
