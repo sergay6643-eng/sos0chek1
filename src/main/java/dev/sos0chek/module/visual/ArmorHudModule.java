@@ -12,8 +12,11 @@ public class ArmorHudModule extends Module {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
         List<ItemStack> armor = new ArrayList<>();
-        for (ItemStack stack : client.player.getArmorItems()) if (!stack.isEmpty()) armor.add(stack);
-        if (armor.isEmpty()) return;
+       List<ItemStack> armor = new ArrayList<>();
+for (int i = 0; i < 4; i++) {
+    ItemStack stack = client.player.getInventory().getArmorStack(i);
+    if (!stack.isEmpty()) armor.add(stack);
+}
         int screenW = client.getWindow().getScaledWidth();
         int screenH = client.getWindow().getScaledHeight();
         int totalWidth = armor.size() * 18;
