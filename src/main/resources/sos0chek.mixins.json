@@ -3,7 +3,7 @@
   "package": "dev.sos0chek.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "BackgroundRendererMixin",
+    "FogRendererMixin",
     "BiomeMixin"
   ],
   "injectors": {
