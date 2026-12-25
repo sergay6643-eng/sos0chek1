@@ -28,8 +28,8 @@ public class Sos0chekClient implements ClientModInitializer {
         configManager = new ConfigManager();
         configManager.load();
         clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.sos0chek.clickgui", InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT, "category.sos0chek"));
+        "key.sos0chek.clickgui", InputUtil.Type.KEYSYM,
+        GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (Module m : moduleManager.getModules()) if (m.isEnabled()) m.onTick();
             while (clickGuiKey.wasPressed()) if (client.player != null) client.setScreen(new ClickGuiScreen());
