@@ -17,6 +17,7 @@ public class ModuleManager {
         register(new ArrayListModule());
         register(new FullbrightModule());
         register(new PotionsHudModule());
+        register(new WorldVisualsModule());
     }
 
     public void register(Module module) {
