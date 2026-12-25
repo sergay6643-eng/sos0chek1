@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import dev.sos0chek.Sos0chekClient;
 import dev.sos0chek.module.HudModule;
 import dev.sos0chek.module.Module;
+import dev.sos0chek.module.Slider;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -28,10 +29,20 @@ public class ConfigManager {
             JsonObject mod = new JsonObject();
             mod.addProperty("enabled", m.isEnabled());
             mod.addProperty("keybind", m.getKeyBind());
+
             if (m instanceof HudModule hm) {
                 mod.addProperty("x", hm.getX());
                 mod.addProperty("y", hm.getY());
             }
+
+            if (!m.getSliders().isEmpty()) {
+                JsonObject slidersObj = new JsonObject();
+                for (Slider s : m.getSliders()) {
+                    slidersObj.addProperty(s.getName(), s.getValue());
+                }
+                mod.add("sliders", slidersObj);
+            }
+
             modules.add(m.getName(), mod);
         }
         root.add("modules", modules);
@@ -56,9 +67,19 @@ public class ConfigManager {
                     JsonObject mod = modules.getAsJsonObject(m.getName());
                     if (mod.has("enabled")) m.setEnabled(mod.get("enabled").getAsBoolean());
                     if (mod.has("keybind")) m.setKeyBind(mod.get("keybind").getAsInt());
+
                     if (m instanceof HudModule hm) {
                         if (mod.has("x")) hm.setX(mod.get("x").getAsInt());
                         if (mod.has("y")) hm.setY(mod.get("y").getAsInt());
+                    }
+
+                    if (mod.has("sliders")) {
+                        JsonObject slidersObj = mod.getAsJsonObject("sliders");
+                        for (Slider s : m.getSliders()) {
+                            if (slidersObj.has(s.getName())) {
+                                s.setValue(slidersObj.get(s.getName()).getAsFloat());
+                            }
+                        }
                     }
                 }
             }
