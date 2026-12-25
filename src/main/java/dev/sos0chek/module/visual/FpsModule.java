@@ -1,16 +1,37 @@
 package dev.sos0chek.module.visual;
-import dev.sos0chek.module.Category;
-import dev.sos0chek.module.Module;
+
+import dev.sos0chek.module.HudModule;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-public class FpsModule extends Module {
-    public FpsModule() { super("FPS", "Shows FPS counter", Category.HUD); }
-    @Override public void onRender(DrawContext context, float tickDelta) {
+
+public class FpsModule extends HudModule {
+    public FpsModule() {
+        super("FPS", "Shows FPS counter");
+        this.x = 4;
+        this.y = 40;
+    }
+
+    private String getText(MinecraftClient client) {
+        return "FPS: " + client.getCurrentFps();
+    }
+
+    @Override
+    public int getWidth(MinecraftClient client) {
+        return client.textRenderer.getWidth(getText(client)) + 8;
+    }
+
+    @Override
+    public int getHeight(MinecraftClient client) {
+        return 14;
+    }
+
+    @Override
+    public void renderContent(DrawContext context, float tickDelta, boolean editMode) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
-        String text = "FPS: " + client.getCurrentFps();
-        int x = 4, y = 40, width = client.textRenderer.getWidth(text) + 8;
-        context.fill(x, y, x + width, y + 14, 0x80000000);
+        if (!editMode && client.player == null) return;
+        String text = getText(client);
+        int w = getWidth(client);
+        context.fill(x, y, x + w, y + 14, 0x80000000);
         context.drawTextWithShadow(client.textRenderer, text, x + 4, y + 3, 0xFF00D4FF);
     }
 }
