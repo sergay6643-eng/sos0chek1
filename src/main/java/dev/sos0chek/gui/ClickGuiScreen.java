@@ -3,18 +3,22 @@ package dev.sos0chek.gui;
 import dev.sos0chek.Sos0chekClient;
 import dev.sos0chek.module.Category;
 import dev.sos0chek.module.Module;
+import dev.sos0chek.module.Slider;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 public class ClickGuiScreen extends Screen {
     private Category selectedCategory = Category.HUD;
+    private Slider activeSlider = null;
 
     private static final int PANEL_WIDTH = 460;
-    private static final int PANEL_HEIGHT = 280;
+    private static final int PANEL_HEIGHT = 300;
     private static final int SIDEBAR_WIDTH = 120;
     private static final int HEADER_HEIGHT = 26;
 
@@ -28,6 +32,24 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        long window = client.getWindow().getHandle();
+        boolean mouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+
+        if (activeSlider != null) {
+            if (mouseDown) {
+                int panelX = (this.width - PANEL_WIDTH) / 2;
+                int modulesX = panelX + SIDEBAR_WIDTH + 8;
+                int moduleWidth = PANEL_WIDTH - SIDEBAR_WIDTH - 16;
+                int trackX = modulesX + 8;
+                int trackWidth = moduleWidth - 16;
+                updateSliderFromMouse(activeSlider, mouseX, trackX, trackWidth);
+            } else {
+                activeSlider = null;
+                Sos0chekClient.configManager.save();
+            }
+        }
+
         context.fill(0, 0, this.width, this.height, 0x80000000);
 
         int panelX = (this.width - PANEL_WIDTH) / 2;
@@ -78,9 +100,27 @@ public class ClickGuiScreen extends Screen {
 
             context.drawTextWithShadow(this.textRenderer, module.getName(), modulesX + 8, modY + 5, module.isEnabled() ? 0xFF00D4FF : 0xFFCCCCCC);
             modY += 22;
+
+            if (module.isEnabled() && !module.getSliders().isEmpty()) {
+                int trackX = modulesX + 8;
+                int trackWidth = moduleWidth - 16;
+                for (Slider slider : module.getSliders()) {
+                    String label = slider.getName() + ": " + slider.getFormattedValue();
+                    context.drawTextWithShadow(this.textRenderer, label, modulesX + 8, modY, 0xFFAAAAAA);
+
+                    int trackY = modY + 10;
+                    context.fill(trackX, trackY, trackX + trackWidth, trackY + 4, 0xFF0A1218);
+
+                    float pct = (slider.getValue() - slider.getMin()) / (slider.getMax() - slider.getMin());
+                    int fillWidth = (int) (trackWidth * pct);
+                    context.fill(trackX, trackY, trackX + fillWidth, trackY + 4, 0xFF00D4FF);
+
+                    modY += 16;
+                }
+            }
         }
 
-        context.drawTextWithShadow(this.textRenderer, "Click: toggle | Right Shift: close", panelX + 10, panelY + PANEL_HEIGHT - 14, 0xFF667788);
+        context.drawTextWithShadow(this.textRenderer, "Click: toggle | Drag slider | Right Shift: close", panelX + 10, panelY + PANEL_HEIGHT - 14, 0xFF667788);
     }
 
     @Override
@@ -118,8 +158,30 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
             modY += 22;
+
+            if (module.isEnabled() && !module.getSliders().isEmpty()) {
+                int trackX = modulesX + 8;
+                int trackWidth = moduleWidth - 16;
+                for (Slider slider : module.getSliders()) {
+                    int trackY = modY + 10;
+                    if (button == 0 && mouseX >= trackX && mouseX <= trackX + trackWidth
+                            && mouseY >= trackY - 2 && mouseY <= trackY + 6) {
+                        activeSlider = slider;
+                        updateSliderFromMouse(slider, mouseX, trackX, trackWidth);
+                        return true;
+                    }
+                    modY += 16;
+                }
+            }
         }
         return super.mouseClicked(click, doubled);
+    }
+
+    private void updateSliderFromMouse(Slider slider, double mouseX, int trackX, int trackWidth) {
+        float pct = (float) ((mouseX - trackX) / (double) trackWidth);
+        pct = Math.max(0f, Math.min(1f, pct));
+        float value = slider.getMin() + pct * (slider.getMax() - slider.getMin());
+        slider.setValue(value);
     }
 
     private void drawBorder(DrawContext ctx, int x, int y, int w, int h, int color) {
