@@ -3,7 +3,8 @@
   "package": "dev.sos0chek.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "HandledScreenMixin"
+    "HandledScreenMixin",
+    "InventoryButtonMixin"
   ],
   "injectors": {
     "defaultRequire": 0
