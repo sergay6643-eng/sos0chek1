@@ -78,7 +78,7 @@ public class Sos0chekClient implements ClientModInitializer {
             if (!(screen instanceof ChatScreen)) return;
 
             ScreenEvents.afterRender(screen).register((s, context, mouseX, mouseY, tickDelta) -> {
-                renderHudLayout(context, mouseX, mouseY, tickDelta);
+                renderHudLayout(context, mouseX, mouseY);
             });
 
             ScreenEvents.remove(screen).register(s -> {
@@ -89,7 +89,7 @@ public class Sos0chekClient implements ClientModInitializer {
         });
     }
 
-    private static void renderHudLayout(DrawContext context, int mouseX, int mouseY, float tickDelta) {
+    private static void renderHudLayout(DrawContext context, int mouseX, int mouseY) {
         MinecraftClient client = MinecraftClient.getInstance();
         long window = client.getWindow().getHandle();
         boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
@@ -130,13 +130,13 @@ public class Sos0chekClient implements ClientModInitializer {
         mouseWasDown = down;
 
         String hint = "HUD Layout  •  Drag with LMB  •  Close chat to save";
-        int hintWidth = SmoothFont.getWidth(hint) + 24;
+        int hintWidth = SmoothFont.getWidth(hint) + 16;
         int hintX = (client.getWindow().getScaledWidth() - hintWidth) / 2;
-        int hintY = 8;
+        int hintY = 6;
 
-        RenderUtils.roundedRect(context, hintX, hintY, hintWidth, 22, 8, 0xE618181E);
-        RenderUtils.roundedOutline(context, hintX, hintY, hintWidth, 22, 8, 0x334F6BFF);
-        SmoothFont.drawCentered(context, hint, hintX + hintWidth / 2, hintY + 6, 0xFF93C5FD);
+        RenderUtils.roundedRect(context, hintX, hintY, hintWidth, 18, 5, 0xE618181E);
+        RenderUtils.roundedOutline(context, hintX, hintY, hintWidth, 18, 5, 0x554F6BFF);
+        SmoothFont.drawCentered(context, hint, hintX + hintWidth / 2, hintY + 5, 0xFF93C5FD);
 
         for (Module m : moduleManager.getModules()) {
             if (m instanceof HudModule hm) {
@@ -145,7 +145,7 @@ public class Sos0chekClient implements ClientModInitializer {
                 boolean hovered = mouseX >= hm.getX() && mouseX <= hm.getX() + w
                         && mouseY >= hm.getY() && mouseY <= hm.getY() + h;
                 boolean dragging = hm == draggingHud;
-                hm.renderHudEdit(context, tickDelta, hovered, dragging);
+                hm.renderHudEdit(context, 0f, hovered, dragging);
             }
         }
     }
