@@ -4,6 +4,7 @@ import dev.sos0chek.module.HudModule;
 import dev.sos0chek.utils.RenderUtils;
 import dev.sos0chek.utils.SmoothFont;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.entity.effect.StatusEffect;
@@ -16,8 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public class PotionsHudModule extends HudModule {
-    // Порог "мало времени": 10 секунд (200 тиков)
-    private static final int LOW_TIME_TICKS = 200;
+    private static final int LOW_TIME_TICKS = 200; // 10 секунд
     private static final int ICON_SIZE = 16;
     private static final int ROW_HEIGHT = 18;
     private static final int PADDING = 6;
@@ -42,9 +42,7 @@ public class PotionsHudModule extends HudModule {
 
     private String getDurationText(StatusEffectInstance effect) {
         int ticks = effect.getDuration();
-        if (ticks < 0) {
-            return "**:**";
-        }
+        if (ticks < 0) return "**:**";
         int totalSeconds = ticks / 20;
         return String.format("%d:%02d", totalSeconds / 60, totalSeconds % 60);
     }
@@ -58,7 +56,6 @@ public class PotionsHudModule extends HudModule {
         for (StatusEffectInstance effect : effects) {
             int nameW = SmoothFont.getWidth(getEffectName(effect));
             int durW = SmoothFont.getWidth(getDurationText(effect));
-            // padding + icon + gap + name + gap + dur + padding
             int total = PADDING + ICON_SIZE + 4 + nameW + 6 + durW + PADDING;
             maxWidth = Math.max(maxWidth, total);
         }
@@ -84,9 +81,7 @@ public class PotionsHudModule extends HudModule {
         RenderUtils.roundedOutline(context, x, y, w, h, 5, 0x18FFFFFF);
 
         if (effects.isEmpty()) {
-            if (editMode) {
-                SmoothFont.drawShadow(context, "Potions", x + 6, y + 5, 0xFF888899);
-            }
+            if (editMode) SmoothFont.drawShadow(context, "Potions", x + 6, y + 5, 0xFF888899);
             return;
         }
 
@@ -99,12 +94,19 @@ public class PotionsHudModule extends HudModule {
             int textColor = lowTime ? 0xFFFF5555 : 0xFFE4E4E7;
             int durColor = lowTime ? 0xFFFF5555 : 0xFFA1A1AA;
 
-            // Иконка эффекта (16x16)
+            // Иконка эффекта (16×16) — новый API 1.21.11
             RegistryEntry<StatusEffect> effectEntry = effect.getEffectType();
             if (client.getStatusEffectSpriteManager() != null) {
                 Sprite sprite = client.getStatusEffectSpriteManager().getSprite(effectEntry);
                 if (sprite != null) {
-                    context.drawSprite(sprite, x + PADDING, rowY + 1, ICON_SIZE, ICON_SIZE);
+                    context.drawSpriteStretched(
+                            RenderPipelines.GUI_TEXTURED,
+                            sprite,
+                            x + PADDING,
+                            rowY + 1,
+                            ICON_SIZE,
+                            ICON_SIZE
+                    );
                 }
             }
 
@@ -119,7 +121,7 @@ public class PotionsHudModule extends HudModule {
             int durX = x + w - PADDING - durW;
             SmoothFont.drawShadow(context, dur, durX, nameY, durColor);
 
-            // Тонкая полоса-индикатор слева: зелёная/синяя или красная при малом времени
+            // Полоса-индикатор слева
             int barColor = lowTime ? 0xFFFF5555 : 0xFF4F6BFF;
             context.fill(x + 2, rowY + 4, x + 4, rowY + ROW_HEIGHT - 3, barColor);
 
