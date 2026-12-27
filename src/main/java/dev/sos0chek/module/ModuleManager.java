@@ -19,6 +19,7 @@ public class ModuleManager {
         register(new ArmorHudModule());
         register(new ArrayListModule());
         register(new PotionsHudModule());
+        register(new IslandModule());
 
         // Visuals
         register(new FullbrightModule());
