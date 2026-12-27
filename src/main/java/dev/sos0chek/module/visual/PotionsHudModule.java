@@ -4,13 +4,8 @@ import dev.sos0chek.module.HudModule;
 import dev.sos0chek.utils.RenderUtils;
 import dev.sos0chek.utils.SmoothFont;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.StatusEffectSpriteManager;
-import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -19,12 +14,11 @@ import java.util.List;
 
 public class PotionsHudModule extends HudModule {
     private static final int LOW_TIME_TICKS = 200; // 10 секунд
-    private static final int ICON_SIZE = 16;
     private static final int ROW_HEIGHT = 18;
     private static final int PADDING = 6;
 
     public PotionsHudModule() {
-        super("PotionsHud", "Shows active potion effects with icons");
+        super("PotionsHud", "Shows active potion effects");
         this.x = 8;
         this.y = 130;
     }
@@ -51,16 +45,16 @@ public class PotionsHudModule extends HudModule {
     @Override
     public int getWidth(MinecraftClient client) {
         List<StatusEffectInstance> effects = getEffects(client);
-        if (effects.isEmpty()) return 90;
+        if (effects.isEmpty()) return 84;
 
         int maxWidth = 0;
         for (StatusEffectInstance effect : effects) {
             int nameW = SmoothFont.getWidth(getEffectName(effect));
             int durW = SmoothFont.getWidth(getDurationText(effect));
-            int total = PADDING + ICON_SIZE + 4 + nameW + 6 + durW + PADDING;
+            int total = PADDING + nameW + 8 + durW + PADDING;
             maxWidth = Math.max(maxWidth, total);
         }
-        return Math.max(90, maxWidth);
+        return Math.max(84, maxWidth);
     }
 
     @Override
@@ -86,7 +80,6 @@ public class PotionsHudModule extends HudModule {
             return;
         }
 
-        StatusEffectSpriteManager manager = client.getStatusEffectSpriteManager();
         int rowY = y + 2;
 
         for (StatusEffectInstance effect : effects) {
@@ -96,24 +89,10 @@ public class PotionsHudModule extends HudModule {
             int textColor = lowTime ? 0xFFFF5555 : 0xFFE4E4E7;
             int durColor = lowTime ? 0xFFFF5555 : 0xFFA1A1AA;
 
-            // Yarn 1.21.11: getSprite принимает RegistryEntry<StatusEffect>
-            RegistryEntry<StatusEffect> effectEntry = effect.getEffectType();
-            Sprite sprite = manager.getSprite(effectEntry);
-            if (sprite != null) {
-                context.drawSpriteStretched(
-                        RenderPipelines.GUI_TEXTURED,
-                        sprite,
-                        x + PADDING,
-                        rowY + 1,
-                        ICON_SIZE,
-                        ICON_SIZE
-                );
-            }
-
             String name = getEffectName(effect);
             String dur = getDurationText(effect);
 
-            int nameX = x + PADDING + ICON_SIZE + 4;
+            int nameX = x + PADDING + 4;
             int nameY = rowY + 4;
             SmoothFont.drawShadow(context, name, nameX, nameY, textColor);
 
