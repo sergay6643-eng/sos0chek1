@@ -10,6 +10,7 @@ import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.StatusEffectSpriteManager;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -22,19 +23,10 @@ public class PotionsHudModule extends HudModule {
     private static final int ROW_HEIGHT = 18;
     private static final int PADDING = 6;
 
-    private static StatusEffectSpriteManager spriteManager;
-
     public PotionsHudModule() {
         super("PotionsHud", "Shows active potion effects with icons");
         this.x = 8;
         this.y = 130;
-    }
-
-    private static StatusEffectSpriteManager getSpriteManager(MinecraftClient client) {
-        if (spriteManager == null) {
-            spriteManager = new StatusEffectSpriteManager(client.getTextureManager());
-        }
-        return spriteManager;
     }
 
     private List<StatusEffectInstance> getEffects(MinecraftClient client) {
@@ -94,7 +86,7 @@ public class PotionsHudModule extends HudModule {
             return;
         }
 
-        StatusEffectSpriteManager manager = getSpriteManager(client);
+        StatusEffectSpriteManager manager = client.getStatusEffectSpriteManager();
         int rowY = y + 2;
 
         for (StatusEffectInstance effect : effects) {
@@ -104,9 +96,9 @@ public class PotionsHudModule extends HudModule {
             int textColor = lowTime ? 0xFFFF5555 : 0xFFE4E4E7;
             int durColor = lowTime ? 0xFFFF5555 : 0xFFA1A1AA;
 
-            // Yarn 1.21.11: getSprite принимает StatusEffect, а не RegistryEntry
-            StatusEffect effectType = effect.getEffectType().value();
-            Sprite sprite = manager.getSprite(effectType);
+            // Yarn 1.21.11: getSprite принимает RegistryEntry<StatusEffect>
+            RegistryEntry<StatusEffect> effectEntry = effect.getEffectType();
+            Sprite sprite = manager.getSprite(effectEntry);
             if (sprite != null) {
                 context.drawSpriteStretched(
                         RenderPipelines.GUI_TEXTURED,
