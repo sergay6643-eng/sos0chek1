@@ -15,7 +15,7 @@ public class ItemScrollerModule extends Module {
     private Slot lastSlot = null;
 
     public ItemScrollerModule() {
-        super("ItemScroller", "Shift+drag fast item transfer (4 tick delay)", Category.VISUALS);
+        super("ItemScroller", "Shift+drag fast item transfer (4 tick delay)", Category.UTILITY);
     }
 
     @Override
