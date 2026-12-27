@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "HandledScreenMixin",
-    "InventoryButtonMixin"
+    "InventoryButtonMixin",
+    "ScreenInvoker"
   ],
   "injectors": {
     "defaultRequire": 0
