@@ -6,8 +6,8 @@ import dev.sos0chek.utils.SmoothFont;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.resources.MobEffectTextureManager;
 import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.StatusEffectSpriteManager;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.text.Text;
@@ -22,19 +22,10 @@ public class PotionsHudModule extends HudModule {
     private static final int ROW_HEIGHT = 18;
     private static final int PADDING = 6;
 
-    private static StatusEffectSpriteManager spriteManager;
-
     public PotionsHudModule() {
         super("PotionsHud", "Shows active potion effects with icons");
         this.x = 8;
         this.y = 130;
-    }
-
-    private static StatusEffectSpriteManager getSpriteManager(MinecraftClient client) {
-        if (spriteManager == null) {
-            spriteManager = new StatusEffectSpriteManager(client.getTextureManager());
-        }
-        return spriteManager;
     }
 
     private List<StatusEffectInstance> getEffects(MinecraftClient client) {
@@ -94,7 +85,9 @@ public class PotionsHudModule extends HudModule {
             return;
         }
 
-        StatusEffectSpriteManager manager = getSpriteManager(client);
+        // Получаем менеджер текстур эффектов (новое имя в 1.21.11)
+        MobEffectTextureManager textureManager = client.getMobEffectTextures();
+
         int rowY = y + 2;
 
         for (StatusEffectInstance effect : effects) {
@@ -104,9 +97,9 @@ public class PotionsHudModule extends HudModule {
             int textColor = lowTime ? 0xFFFF5555 : 0xFFE4E4E7;
             int durColor = lowTime ? 0xFFFF5555 : 0xFFA1A1AA;
 
-            // В 1.21.11 getSprite принимает StatusEffect, а не RegistryEntry
+            // В 1.21.11 метод get принимает StatusEffect (а не RegistryEntry)
             StatusEffect effectType = effect.getEffectType().value();
-            Sprite sprite = manager.getSprite(effectType);
+            Sprite sprite = textureManager.get(effectType);
             if (sprite != null) {
                 context.drawSpriteStretched(
                         RenderPipelines.GUI_TEXTURED,
