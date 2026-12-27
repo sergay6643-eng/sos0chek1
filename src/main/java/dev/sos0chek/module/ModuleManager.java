@@ -25,6 +25,8 @@ public class ModuleManager {
         // Utility
         register(new ItemScrollerModule());
         register(new InventoryPresetModule());
+        register(new ShulkerPreviewModule());
+        register(new ItemCooldownsModule());
     }
 
     public void register(Module module) {
