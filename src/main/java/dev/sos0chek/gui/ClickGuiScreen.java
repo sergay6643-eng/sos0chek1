@@ -273,6 +273,7 @@ public class ClickGuiScreen extends Screen {
             int tw = SmoothFont.getWidth(cat.getDisplayName()) + 14;
             if (isInside(mouseX, mouseY, tabX, tabY, tw, 18)) {
                 selectedCategory = cat;
+                lastCategory = cat;
                 return true;
             }
             tabX += tw + 4;
