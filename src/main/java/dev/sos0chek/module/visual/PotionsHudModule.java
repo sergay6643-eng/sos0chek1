@@ -7,9 +7,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.Sprite;
+import net.minecraft.client.texture.StatusEffectSpriteManager;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -22,10 +22,19 @@ public class PotionsHudModule extends HudModule {
     private static final int ROW_HEIGHT = 18;
     private static final int PADDING = 6;
 
+    private static StatusEffectSpriteManager spriteManager;
+
     public PotionsHudModule() {
         super("PotionsHud", "Shows active potion effects with icons");
         this.x = 8;
         this.y = 130;
+    }
+
+    private static StatusEffectSpriteManager getSpriteManager(MinecraftClient client) {
+        if (spriteManager == null) {
+            spriteManager = new StatusEffectSpriteManager(client.getTextureManager());
+        }
+        return spriteManager;
     }
 
     private List<StatusEffectInstance> getEffects(MinecraftClient client) {
@@ -85,6 +94,7 @@ public class PotionsHudModule extends HudModule {
             return;
         }
 
+        StatusEffectSpriteManager manager = getSpriteManager(client);
         int rowY = y + 2;
 
         for (StatusEffectInstance effect : effects) {
@@ -94,20 +104,18 @@ public class PotionsHudModule extends HudModule {
             int textColor = lowTime ? 0xFFFF5555 : 0xFFE4E4E7;
             int durColor = lowTime ? 0xFFFF5555 : 0xFFA1A1AA;
 
-            // Иконка эффекта (16×16) — новый API 1.21.11
-            RegistryEntry<StatusEffect> effectEntry = effect.getEffectType();
-            if (client.getStatusEffectSpriteManager() != null) {
-                Sprite sprite = client.getStatusEffectSpriteManager().getSprite(effectEntry);
-                if (sprite != null) {
-                    context.drawSpriteStretched(
-                            RenderPipelines.GUI_TEXTURED,
-                            sprite,
-                            x + PADDING,
-                            rowY + 1,
-                            ICON_SIZE,
-                            ICON_SIZE
-                    );
-                }
+            // В 1.21.11 getSprite принимает StatusEffect, а не RegistryEntry
+            StatusEffect effectType = effect.getEffectType().value();
+            Sprite sprite = manager.getSprite(effectType);
+            if (sprite != null) {
+                context.drawSpriteStretched(
+                        RenderPipelines.GUI_TEXTURED,
+                        sprite,
+                        x + PADDING,
+                        rowY + 1,
+                        ICON_SIZE,
+                        ICON_SIZE
+                );
             }
 
             String name = getEffectName(effect);
@@ -121,7 +129,6 @@ public class PotionsHudModule extends HudModule {
             int durX = x + w - PADDING - durW;
             SmoothFont.drawShadow(context, dur, durX, nameY, durColor);
 
-            // Полоса-индикатор слева
             int barColor = lowTime ? 0xFFFF5555 : 0xFF4F6BFF;
             context.fill(x + 2, rowY + 4, x + 4, rowY + ROW_HEIGHT - 3, barColor);
 
