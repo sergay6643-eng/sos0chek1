@@ -22,13 +22,8 @@ public class ClickGuiScreen extends Screen {
     private Category selectedCategory = Category.HUD;
     private Slider activeSlider = null;
     private TextFieldWidget configField;
-
     private final Map<String, Float> animMap = new HashMap<>();
 
-    private static final int PANEL_WIDTH = 540;
-    private static final int PANEL_HEIGHT = 340;
-    private static final int RAIL_WIDTH = 44;
-    private static final int HEADER_HEIGHT = 42;
     private static final int ACCENT = 0xFF4F6BFF;
 
     public ClickGuiScreen() {
@@ -38,13 +33,7 @@ public class ClickGuiScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        int panelX = (this.width - PANEL_WIDTH) / 2;
-        int panelY = (this.height - PANEL_HEIGHT) / 2;
-        int contentX = panelX + RAIL_WIDTH + 14;
-        int contentY = panelY + HEADER_HEIGHT + 14;
-        int contentW = PANEL_WIDTH - RAIL_WIDTH - 28;
-
-        configField = new TextFieldWidget(this.textRenderer, contentX, contentY + 26, contentW, 16, Text.literal("Config name"));
+        configField = new TextFieldWidget(this.textRenderer, 0, 0, 100, 16, Text.literal("Config name"));
         configField.setMaxLength(32);
         configField.setText(Sos0chekClient.configManager.getActiveConfig());
         configField.setVisible(false);
@@ -59,6 +48,11 @@ public class ClickGuiScreen extends Screen {
         return next;
     }
 
+    private int getPanelW() { return Math.min(420, this.width - 30); }
+    private int getPanelH() { return Math.min(280, this.height - 30); }
+    private int getPanelX() { return (this.width - getPanelW()) / 2; }
+    private int getPanelY() { return (this.height - getPanelH()) / 2; }
+
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
     }
@@ -69,155 +63,176 @@ public class ClickGuiScreen extends Screen {
         long window = client.getWindow().getHandle();
         boolean mouseDown = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
 
-        int panelX = (this.width - PANEL_WIDTH) / 2;
-        int panelY = (this.height - PANEL_HEIGHT) / 2;
-        int contentX = panelX + RAIL_WIDTH + 14;
-        int contentY = panelY + HEADER_HEIGHT + 14;
-        int contentW = PANEL_WIDTH - RAIL_WIDTH - 28;
-        int colW = (contentW - 10) / 2;
+        int panelW = getPanelW();
+        int panelH = getPanelH();
+        int panelX = getPanelX();
+        int panelY = getPanelY();
+
+        int contentX = panelX + 10;
+        int contentY = panelY + 30;
+        int contentW = panelW - 20;
+        int contentH = panelH - 44;
+        int gap = 8;
+        int colW = (contentW - gap) / 2;
 
         if (activeSlider != null) {
             if (mouseDown) {
-                updateSliderFromMouse(activeSlider, mouseX, contentX + 10, colW - 20);
+                int col = 0; // пересчитаем ниже по позиции активного слайдера
+                updateSliderFromMouse(activeSlider, mouseX, activeSliderTrackX, activeSliderTrackW);
             } else {
                 activeSlider = null;
                 Sos0chekClient.configManager.save();
             }
         }
 
-        context.fill(0, 0, this.width, this.height, 0x99000000);
+        context.fill(0, 0, this.width, this.height, 0x80000000);
 
-        // Shadow + main rounded panel
-        RenderUtils.shadow(context, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, 12, 0x99000000);
-        RenderUtils.roundedRect(context, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, 12, 0xF218181E);
-        RenderUtils.roundedOutline(context, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, 12, 0x22FFFFFF);
+        // Main panel
+        RenderUtils.roundedRect(context, panelX, panelY, panelW, panelH, 8, 0xF218181E);
+        RenderUtils.roundedOutline(context, panelX, panelY, panelW, panelH, 8, 0x28FFFFFF);
 
-        // Left icon rail
-        RenderUtils.roundedRect(context, panelX + 6, panelY + 6, RAIL_WIDTH - 12, PANEL_HEIGHT - 12, 8, 0xFF202027);
-        // Rail decorative icons
-        RenderUtils.roundedRect(context, panelX + 15, panelY + 16, 14, 14, 4, 0xFF4F6BFF);
-        RenderUtils.roundedRect(context, panelX + 16, panelY + 44, 12, 12, 3, 0xFF3A3A46);
-        RenderUtils.roundedRect(context, panelX + 16, panelY + 66, 12, 12, 3, 0xFF3A3A46);
-        RenderUtils.roundedRect(context, panelX + 16, panelY + 88, 12, 12, 3, 0xFF3A3A46);
+        // Header bar
+        context.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 25, 0xFF1E1E26);
+        context.fill(panelX + 1, panelY + 25, panelX + panelW - 1, panelY + 26, 0xFF2E2E3A);
+        SmoothFont.drawShadow(context, "sos0chek", panelX + 10, panelY + 8, ACCENT);
 
-        // Top header pill tabs
-        int tabX = panelX + RAIL_WIDTH + 14;
-        int tabY = panelY + 11;
+        // Category pills
+        int tabX = panelX + 78;
+        int tabY = panelY + 4;
+        int tabH = 18;
         for (Category cat : Category.values()) {
             String label = cat.getDisplayName();
-            int tw = SmoothFont.getWidth(label) + 22;
+            int tw = SmoothFont.getWidth(label) + 14;
             boolean selected = cat == selectedCategory;
-            boolean hover = mouseX >= tabX && mouseX <= tabX + tw && mouseY >= tabY && mouseY <= tabY + 20;
+            boolean hover = mouseX >= tabX && mouseX <= tabX + tw && mouseY >= tabY && mouseY <= tabY + tabH;
 
-            float hAnim = anim("tab_" + cat.name(), hover || selected, 0.25f);
-            int bg = selected ? ACCENT : RenderUtils.lerpColor(0xFF26262F, 0xFF32323D, hAnim);
-            RenderUtils.roundedRect(context, tabX, tabY, tw, 20, 6, bg);
-            SmoothFont.drawCentered(context, label, tabX + tw / 2, tabY + 5, selected ? 0xFFFFFFFF : 0xFFD4D4D8);
-            tabX += tw + 6;
+            if (selected) {
+                RenderUtils.roundedRect(context, tabX, tabY, tw, tabH, 4, ACCENT);
+                SmoothFont.drawCentered(context, label, tabX + tw / 2, tabY + 5, 0xFFFFFFFF);
+            } else {
+                int bg = hover ? 0xFF323240 : 0xFF272732;
+                RenderUtils.roundedRect(context, tabX, tabY, tw, tabH, 4, bg);
+                SmoothFont.drawCentered(context, label, tabX + tw / 2, tabY + 5, 0xFFD4D4D8);
+            }
+            tabX += tw + 4;
         }
 
-        // Close button X
-        int closeX = panelX + PANEL_WIDTH - 30;
-        int closeY = panelY + 10;
-        boolean closeHover = mouseX >= closeX && mouseX <= closeX + 20 && mouseY >= closeY && mouseY <= closeY + 20;
-        RenderUtils.roundedRect(context, closeX, closeY, 20, 20, 6, closeHover ? 0xFF3A2328 : 0xFF26262F);
-        SmoothFont.drawCentered(context, "x", closeX + 10, closeY + 5, closeHover ? 0xFFF87171 : 0xFFA1A1AA);
+        // Close button
+        int closeX = panelX + panelW - 22;
+        int closeY = panelY + 5;
+        boolean closeHover = mouseX >= closeX && mouseX <= closeX + 16 && mouseY >= closeY && mouseY <= closeY + 16;
+        RenderUtils.roundedRect(context, closeX, closeY, 16, 16, 4, closeHover ? 0xFF4A2328 : 0xFF272732);
+        SmoothFont.drawCentered(context, "x", closeX + 8, closeY + 4, closeHover ? 0xFFF87171 : 0xFFA1A1AA);
+
+        // Scissor content area
+        context.enableScissor(contentX, contentY, contentX + contentW, contentY + contentH);
 
         if (selectedCategory == Category.CONFIGS) {
             configField.setVisible(true);
             configField.setX(contentX);
-            configField.setY(contentY + 24);
+            configField.setY(contentY + 18);
             configField.setWidth(contentW);
             configField.setHeight(16);
 
-            SmoothFont.drawShadow(context, "Active profile: " + Sos0chekClient.configManager.getActiveConfig(), contentX, contentY, 0xFF93C5FD);
+            SmoothFont.drawShadow(context, "Active: " + Sos0chekClient.configManager.getActiveConfig(), contentX, contentY + 2, 0xFF93C5FD);
 
-            int btnY = contentY + 48;
-            drawModernButton(context, mouseX, mouseY, contentX, btnY, 92, 20, "Save", ACCENT);
-            drawModernButton(context, mouseX, mouseY, contentX + 98, btnY, 92, 20, "Load", 0xFF2D2D38);
-            drawModernButton(context, mouseX, mouseY, contentX + 196, btnY, 92, 20, "Delete", 0xFF4A2328);
+            int btnY = contentY + 40;
+            drawModernButton(context, mouseX, mouseY, contentX, btnY, 80, 18, "Save", ACCENT);
+            drawModernButton(context, mouseX, mouseY, contentX + 86, btnY, 80, 18, "Load", 0xFF2D2D38);
+            drawModernButton(context, mouseX, mouseY, contentX + 172, btnY, 80, 18, "Delete", 0xFF4A2328);
 
-            SmoothFont.drawShadow(context, "Saved profiles", contentX, contentY + 78, 0xFFA1A1AA);
+            SmoothFont.drawShadow(context, "Saved profiles", contentX, contentY + 66, 0xFFA1A1AA);
 
             List<String> names = Sos0chekClient.configManager.getConfigNames();
-            int rowY = contentY + 94;
-            int count = 0;
-            for (String name : names) {
-                if (count >= 8) break;
-                boolean hover = mouseX >= contentX && mouseX <= contentX + contentW && mouseY >= rowY && mouseY <= rowY + 22;
+            int rowY = contentY + 80;
+            for (int i = 0; i < names.size() && i < 8; i++) {
+                String name = names.get(i);
+                if (rowY + 18 > contentY + contentH) break;
+                boolean hover = mouseX >= contentX && mouseX <= contentX + contentW && mouseY >= rowY && mouseY <= rowY + 18;
                 boolean active = name.equals(Sos0chekClient.configManager.getActiveConfig());
 
-                RenderUtils.roundedRect(context, contentX, rowY, contentW, 22, 6,
+                RenderUtils.roundedRect(context, contentX, rowY, contentW, 18, 4,
                         active ? 0xFF242A4A : (hover ? 0xFF2B2B36 : 0xFF202027));
                 if (active) {
-                    RenderUtils.roundedRect(context, contentX + 4, rowY + 5, 3, 12, 2, ACCENT);
+                    context.fill(contentX + 2, rowY + 3, contentX + 4, rowY + 15, ACCENT);
                 }
-                SmoothFont.drawShadow(context, name, contentX + 12, rowY + 6, active ? 0xFFFFFFFF : 0xFFD4D4D8);
-                rowY += 26;
-                count++;
+                SmoothFont.drawShadow(context, name, contentX + 8, rowY + 5, active ? 0xFFFFFFFF : 0xFFD4D4D8);
+                rowY += 22;
             }
         } else {
             configField.setVisible(false);
 
             List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory);
             int[] colY = {contentY, contentY};
-            int maxBottom = panelY + PANEL_HEIGHT - 16;
 
             for (int i = 0; i < modules.size(); i++) {
                 Module module = modules.get(i);
                 int col = i % 2;
-                int cardX = contentX + col * (colW + 10);
+                int cardX = contentX + col * (colW + gap);
                 int cardY = colY[col];
 
                 boolean hasSliders = module.isEnabled() && !module.getSliders().isEmpty();
-                int cardH = 28 + (hasSliders ? module.getSliders().size() * 24 + 4 : 0);
-                if (cardY + cardH > maxBottom) continue;
+                int slidersCount = hasSliders ? module.getSliders().size() : 0;
+                int cardH = 22 + (slidersCount > 0 ? slidersCount * 17 + 2 : 0);
 
-                boolean hover = mouseX >= cardX && mouseX <= cardX + colW && mouseY >= cardY && mouseY <= cardY + 28;
-                float hAnim = anim("mod_" + module.getName(), hover, 0.25f);
-                float tAnim = anim("toggle_" + module.getName(), module.isEnabled(), 0.25f);
+                if (cardY + cardH > contentY + contentH) continue;
 
-                int cardBg = module.isEnabled()
-                        ? RenderUtils.lerpColor(0xFF23232C, 0xFF2A2A38, hAnim)
-                        : RenderUtils.lerpColor(0xFF1F1F26, 0xFF272732, hAnim);
+                boolean hover = mouseX >= cardX && mouseX <= cardX + colW && mouseY >= cardY && mouseY <= cardY + 22;
+                float tAnim = anim("t_" + module.getName(), module.isEnabled(), 0.25f);
 
-                RenderUtils.roundedRect(context, cardX, cardY, colW, cardH, 8, cardBg);
-                RenderUtils.roundedOutline(context, cardX, cardY, colW, cardH, 8, 0x18FFFFFF);
+                int bg = module.isEnabled()
+                        ? (hover ? 0xFF28283A : 0xFF222230)
+                        : (hover ? 0xFF23232E : 0xFF1C1C24);
 
-                SmoothFont.drawShadow(context, module.getName(), cardX + 10, cardY + 9, 0xFFF4F4F5);
-                RenderUtils.toggle(context, cardX + colW - 34, cardY + 7, tAnim, ACCENT);
+                RenderUtils.roundedRect(context, cardX, cardY, colW, cardH, 5, bg);
+                RenderUtils.roundedOutline(context, cardX, cardY, colW, cardH, 5,
+                        module.isEnabled() ? 0x554F6BFF : 0x18FFFFFF);
 
-                if (hasSliders) {
-                    int sY = cardY + 30;
-                    int trackX = cardX + 10;
-                    int trackW = colW - 20;
+                if (module.isEnabled()) {
+                    context.fill(cardX + 2, cardY + 4, cardX + 4, cardY + 18, ACCENT);
+                }
+
+                SmoothFont.drawShadow(context, module.getName(), cardX + 8, cardY + 7,
+                        module.isEnabled() ? 0xFFFFFFFF : 0xFFD4D4D8);
+
+                RenderUtils.toggle(context, cardX + colW - 28, cardY + 6, tAnim, ACCENT);
+
+                if (slidersCount > 0) {
+                    int sY = cardY + 24;
+                    int trackX = cardX + 8;
+                    int trackW = colW - 16;
                     for (Slider slider : module.getSliders()) {
                         SmoothFont.drawShadow(context, slider.getName(), trackX, sY, 0xFFA1A1AA);
                         String val = slider.getFormattedValue();
                         int vw = SmoothFont.getWidth(val);
-                        SmoothFont.drawShadow(context, val, cardX + colW - 10 - vw, sY, 0xFFE4E4E7);
+                        SmoothFont.drawShadow(context, val, cardX + colW - 8 - vw, sY, 0xFFE4E4E7);
 
                         float pct = (slider.getValue() - slider.getMin()) / (slider.getMax() - slider.getMin());
-                        RenderUtils.sliderTrack(context, trackX, sY + 12, trackW, pct, ACCENT);
-                        sY += 24;
+                        RenderUtils.sliderTrack(context, trackX, sY + 11, trackW, pct, ACCENT);
+                        sY += 17;
                     }
                 }
 
-                colY[col] += cardH + 8;
+                colY[col] += cardH + 6;
             }
         }
 
-        SmoothFont.drawShadow(context, "RMB/LMB: toggle & drag | Right Shift: close",
-                panelX + RAIL_WIDTH + 14, panelY + PANEL_HEIGHT - 14, 0xFF71717A);
+        context.disableScissor();
+
+        SmoothFont.drawShadow(context, "LMB: toggle / drag  •  Right Shift: close",
+                panelX + 10, panelY + panelH - 13, 0xFF71717A);
 
         super.render(context, mouseX, mouseY, delta);
     }
 
+    private int activeSliderTrackX = 0;
+    private int activeSliderTrackW = 1;
+
     private void drawModernButton(DrawContext ctx, int mx, int my, int x, int y, int w, int h, String label, int bg) {
         boolean hover = mx >= x && mx <= x + w && my >= y && my <= y + h;
-        RenderUtils.roundedRect(ctx, x, y, w, h, 6, hover ? RenderUtils.lerpColor(bg, 0xFFFFFFFF, 0.12f) : bg);
-        RenderUtils.roundedOutline(ctx, x, y, w, h, 6, 0x22FFFFFF);
-        SmoothFont.drawCentered(ctx, label, x + w / 2, y + (h - 10) / 2, 0xFFFFFFFF);
+        RenderUtils.roundedRect(ctx, x, y, w, h, 4, hover ? RenderUtils.lerpColor(bg, 0xFFFFFFFF, 0.12f) : bg);
+        RenderUtils.roundedOutline(ctx, x, y, w, h, 4, 0x22FFFFFF);
+        SmoothFont.drawCentered(ctx, label, x + w / 2, y + (h - 9) / 2, 0xFFFFFFFF);
     }
 
     @Override
@@ -230,78 +245,82 @@ public class ClickGuiScreen extends Screen {
         double mouseY = click.y();
         int button = click.button();
 
-        int panelX = (this.width - PANEL_WIDTH) / 2;
-        int panelY = (this.height - PANEL_HEIGHT) / 2;
-        int contentX = panelX + RAIL_WIDTH + 14;
-        int contentY = panelY + HEADER_HEIGHT + 14;
-        int contentW = PANEL_WIDTH - RAIL_WIDTH - 28;
-        int colW = (contentW - 10) / 2;
+        int panelW = getPanelW();
+        int panelH = getPanelH();
+        int panelX = getPanelX();
+        int panelY = getPanelY();
+
+        int contentX = panelX + 10;
+        int contentY = panelY + 30;
+        int contentW = panelW - 20;
+        int contentH = panelH - 44;
+        int gap = 8;
+        int colW = (contentW - gap) / 2;
 
         // Close button
-        int closeX = panelX + PANEL_WIDTH - 30;
-        int closeY = panelY + 10;
-        if (isInside(mouseX, mouseY, closeX, closeY, 20, 20)) {
+        int closeX = panelX + panelW - 22;
+        int closeY = panelY + 5;
+        if (isInside(mouseX, mouseY, closeX, closeY, 16, 16)) {
             this.close();
             return true;
         }
 
-        // Top category tabs
-        int tabX = panelX + RAIL_WIDTH + 14;
-        int tabY = panelY + 11;
+        // Category tabs
+        int tabX = panelX + 78;
+        int tabY = panelY + 4;
         for (Category cat : Category.values()) {
-            int tw = SmoothFont.getWidth(cat.getDisplayName()) + 22;
-            if (isInside(mouseX, mouseY, tabX, tabY, tw, 20)) {
+            int tw = SmoothFont.getWidth(cat.getDisplayName()) + 14;
+            if (isInside(mouseX, mouseY, tabX, tabY, tw, 18)) {
                 selectedCategory = cat;
                 return true;
             }
-            tabX += tw + 6;
+            tabX += tw + 4;
         }
 
         if (selectedCategory == Category.CONFIGS) {
-            int btnY = contentY + 48;
-            if (isInside(mouseX, mouseY, contentX, btnY, 92, 20)) {
+            int btnY = contentY + 40;
+            if (isInside(mouseX, mouseY, contentX, btnY, 80, 18)) {
                 Sos0chekClient.configManager.save(configField.getText());
                 return true;
             }
-            if (isInside(mouseX, mouseY, contentX + 98, btnY, 92, 20)) {
+            if (isInside(mouseX, mouseY, contentX + 86, btnY, 80, 18)) {
                 Sos0chekClient.configManager.load(configField.getText());
                 return true;
             }
-            if (isInside(mouseX, mouseY, contentX + 196, btnY, 92, 20)) {
+            if (isInside(mouseX, mouseY, contentX + 172, btnY, 80, 18)) {
                 Sos0chekClient.configManager.delete(configField.getText());
                 return true;
             }
 
             List<String> names = Sos0chekClient.configManager.getConfigNames();
-            int rowY = contentY + 94;
-            int count = 0;
-            for (String name : names) {
-                if (count >= 8) break;
-                if (isInside(mouseX, mouseY, contentX, rowY, contentW, 22)) {
-                    configField.setText(name);
+            int rowY = contentY + 80;
+            for (int i = 0; i < names.size() && i < 8; i++) {
+                if (rowY + 18 > contentY + contentH) break;
+                if (isInside(mouseX, mouseY, contentX, rowY, contentW, 18)) {
+                    configField.setText(names.get(i));
                     return true;
                 }
-                rowY += 26;
-                count++;
+                rowY += 22;
             }
             return true;
         }
 
         List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory);
         int[] colY = {contentY, contentY};
-        int maxBottom = panelY + PANEL_HEIGHT - 16;
 
         for (int i = 0; i < modules.size(); i++) {
             Module module = modules.get(i);
             int col = i % 2;
-            int cardX = contentX + col * (colW + 10);
+            int cardX = contentX + col * (colW + gap);
             int cardY = colY[col];
 
             boolean hasSliders = module.isEnabled() && !module.getSliders().isEmpty();
-            int cardH = 28 + (hasSliders ? module.getSliders().size() * 24 + 4 : 0);
-            if (cardY + cardH > maxBottom) continue;
+            int slidersCount = hasSliders ? module.getSliders().size() : 0;
+            int cardH = 22 + (slidersCount > 0 ? slidersCount * 17 + 2 : 0);
 
-            if (isInside(mouseX, mouseY, cardX, cardY, colW, 28)) {
+            if (cardY + cardH > contentY + contentH) continue;
+
+            if (isInside(mouseX, mouseY, cardX, cardY, colW, 22)) {
                 if (button == 0) {
                     module.toggle();
                     Sos0chekClient.configManager.save();
@@ -309,20 +328,22 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
 
-            if (hasSliders) {
-                int sY = cardY + 30;
-                int trackX = cardX + 10;
-                int trackW = colW - 20;
+            if (slidersCount > 0) {
+                int sY = cardY + 24;
+                int trackX = cardX + 8;
+                int trackW = colW - 16;
                 for (Slider slider : module.getSliders()) {
-                    if (button == 0 && isInside(mouseX, mouseY, trackX, sY + 8, trackW, 12)) {
+                    if (button == 0 && isInside(mouseX, mouseY, trackX, sY + 7, trackW, 10)) {
                         activeSlider = slider;
+                        activeSliderTrackX = trackX;
+                        activeSliderTrackW = trackW;
                         updateSliderFromMouse(slider, mouseX, trackX, trackW);
                         return true;
                     }
-                    sY += 24;
+                    sY += 17;
                 }
             }
-            colY[col] += cardH + 8;
+            colY[col] += cardH + 6;
         }
         return super.mouseClicked(click, doubled);
     }
@@ -332,7 +353,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void updateSliderFromMouse(Slider slider, double mouseX, int trackX, int trackW) {
-        float pct = (float) ((mouseX - trackX) / (double) trackW);
+        float pct = (float) ((mouseX - trackX) / (double) Math.max(1, trackW));
         pct = Math.max(0f, Math.min(1f, pct));
         float value = slider.getMin() + pct * (slider.getMax() - slider.getMin());
         slider.setValue(value);
