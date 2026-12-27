@@ -99,10 +99,10 @@ public class Sos0chekClient implements ClientModInitializer {
             for (int i = modules.size() - 1; i >= 0; i--) {
                 Module m = modules.get(i);
                 if (m instanceof HudModule hm) {
-                    int w = hm.getWidth(client);
-                    int h = hm.getHeight(client);
-                    if (mouseX >= hm.getX() && mouseX <= hm.getX() + w
-                            && mouseY >= hm.getY() && mouseY <= hm.getY() + h) {
+                    int vw = hm.getVisualWidth(client);
+                    int vh = hm.getVisualHeight(client);
+                    if (mouseX >= hm.getX() && mouseX <= hm.getX() + vw
+                            && mouseY >= hm.getY() && mouseY <= hm.getY() + vh) {
                         draggingHud = hm;
                         dragOffsetX = mouseX - hm.getX();
                         dragOffsetY = mouseY - hm.getY();
@@ -114,12 +114,12 @@ public class Sos0chekClient implements ClientModInitializer {
 
         if (draggingHud != null) {
             if (down) {
-                int w = draggingHud.getWidth(client);
-                int h = draggingHud.getHeight(client);
+                int vw = draggingHud.getVisualWidth(client);
+                int vh = draggingHud.getVisualHeight(client);
                 int newX = (int) Math.round(mouseX - dragOffsetX);
                 int newY = (int) Math.round(mouseY - dragOffsetY);
-                newX = Math.max(0, Math.min(newX, client.getWindow().getScaledWidth() - w));
-                newY = Math.max(0, Math.min(newY, client.getWindow().getScaledHeight() - h));
+                newX = Math.max(0, Math.min(newX, client.getWindow().getScaledWidth() - vw));
+                newY = Math.max(0, Math.min(newY, client.getWindow().getScaledHeight() - vh));
                 draggingHud.setX(newX);
                 draggingHud.setY(newY);
             } else {
@@ -140,10 +140,10 @@ public class Sos0chekClient implements ClientModInitializer {
 
         for (Module m : moduleManager.getModules()) {
             if (m instanceof HudModule hm) {
-                int w = hm.getWidth(client);
-                int h = hm.getHeight(client);
-                boolean hovered = mouseX >= hm.getX() && mouseX <= hm.getX() + w
-                        && mouseY >= hm.getY() && mouseY <= hm.getY() + h;
+                int vw = hm.getVisualWidth(client);
+                int vh = hm.getVisualHeight(client);
+                boolean hovered = mouseX >= hm.getX() && mouseX <= hm.getX() + vw
+                        && mouseY >= hm.getY() && mouseY <= hm.getY() + vh;
                 boolean dragging = hm == draggingHud;
                 hm.renderHudEdit(context, 0f, hovered, dragging);
             }
