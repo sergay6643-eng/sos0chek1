@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "FogRendererMixin",
-    "BiomeMixin"
+    "BiomeMixin",
+    "HandledScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 0
