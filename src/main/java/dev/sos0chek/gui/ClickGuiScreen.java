@@ -24,6 +24,7 @@ public class ClickGuiScreen extends Screen {
     private Category selectedCategory = lastCategory;
     private Slider activeSlider = null;
     private TextFieldWidget configField;
+    private TextFieldWidget searchField;
     private final Map<String, Float> animMap = new HashMap<>();
 
     private static final int ACCENT = 0xFF4F6BFF;
@@ -35,11 +36,18 @@ public class ClickGuiScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+
         configField = new TextFieldWidget(this.textRenderer, 0, 0, 100, 16, Text.literal("Config name"));
         configField.setMaxLength(32);
         configField.setText(Sos0chekClient.configManager.getActiveConfig());
         configField.setVisible(false);
         this.addDrawableChild(configField);
+
+        searchField = new TextFieldWidget(this.textRenderer, 0, 0, 100, 16, Text.literal("Search..."));
+        searchField.setMaxLength(32);
+        searchField.setPlaceholder(Text.literal("Search..."));
+        searchField.setVisible(false);
+        this.addDrawableChild(searchField);
     }
 
     private float anim(String key, boolean target, float speed) {
@@ -135,6 +143,8 @@ public class ClickGuiScreen extends Screen {
 
         if (selectedCategory == Category.CONFIGS) {
             configField.setVisible(true);
+            searchField.setVisible(false);
+
             configField.setX(contentX);
             configField.setY(contentY + 18);
             configField.setWidth(contentW);
@@ -167,8 +177,20 @@ public class ClickGuiScreen extends Screen {
             }
         } else {
             configField.setVisible(false);
+            searchField.setVisible(true);
+            searchField.setX(contentX);
+            searchField.setY(contentY);
+            searchField.setWidth(contentW);
+            searchField.setHeight(16);
 
-            List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory);
+            contentY += 24;
+            contentH -= 24;
+
+            String query = searchField.getText().trim().toLowerCase();
+            List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory).stream()
+                    .filter(m -> query.isEmpty() || m.getName().toLowerCase().contains(query))
+                    .toList();
+
             int[] colY = {contentY, contentY};
 
             for (int i = 0; i < modules.size(); i++) {
@@ -205,7 +227,6 @@ public class ClickGuiScreen extends Screen {
                     int trackX = cardX + 8;
                     int trackW = colW - 16;
 
-                    // Булевы переключатели
                     for (BooleanSetting b : module.getBooleans()) {
                         SmoothFont.drawShadow(context, b.getName(), trackX, sY + 1, 0xFFD4D4D8);
                         RenderUtils.toggle(context, cardX + colW - 28, sY, b.getValue() ? 1f : 0f, ACCENT);
@@ -213,7 +234,6 @@ public class ClickGuiScreen extends Screen {
                     }
                     if (!module.getBooleans().isEmpty()) sY += 2;
 
-                    // Слайдеры
                     for (Slider slider : module.getSliders()) {
                         SmoothFont.drawShadow(context, slider.getName(), trackX, sY, 0xFFA1A1AA);
                         String val = slider.getFormattedValue();
@@ -250,9 +270,7 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (selectedCategory == Category.CONFIGS && configField != null && configField.isVisible()) {
-            if (super.mouseClicked(click, doubled)) return true;
-        }
+        if (super.mouseClicked(click, doubled)) return true;
 
         double mouseX = click.x();
         double mouseY = click.y();
@@ -284,6 +302,12 @@ public class ClickGuiScreen extends Screen {
             if (isInside(mouseX, mouseY, tabX, tabY, tw, 18)) {
                 selectedCategory = cat;
                 lastCategory = cat;
+                if (cat == Category.CONFIGS) {
+                    searchField.setFocused(false);
+                    configField.setFocused(false);
+                } else {
+                    configField.setFocused(false);
+                }
                 return true;
             }
             tabX += tw + 4;
@@ -317,7 +341,14 @@ public class ClickGuiScreen extends Screen {
             return true;
         }
 
-        List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory);
+        contentY += 24;
+        contentH -= 24;
+
+        String query = searchField.getText().trim().toLowerCase();
+        List<Module> modules = Sos0chekClient.moduleManager.getModulesByCategory(selectedCategory).stream()
+                .filter(m -> query.isEmpty() || m.getName().toLowerCase().contains(query))
+                .toList();
+
         int[] colY = {contentY, contentY};
 
         for (int i = 0; i < modules.size(); i++) {
