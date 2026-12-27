@@ -5,6 +5,7 @@ import dev.sos0chek.gui.ClickGuiScreen;
 import dev.sos0chek.module.HudModule;
 import dev.sos0chek.module.Module;
 import dev.sos0chek.module.ModuleManager;
+import dev.sos0chek.module.hud.IslandModule;
 import dev.sos0chek.utils.RenderUtils;
 import dev.sos0chek.utils.SmoothFont;
 import net.fabricmc.api.ClientModInitializer;
@@ -29,6 +30,8 @@ public class Sos0chekClient implements ClientModInitializer {
 
     private static final KeyBinding.Category CATEGORY =
             KeyBinding.Category.create(Identifier.of(MOD_ID, "general"));
+
+    private static final int SNAP_RADIUS = 18;
 
     public static ModuleManager moduleManager;
     public static ConfigManager configManager;
@@ -108,6 +111,9 @@ public class Sos0chekClient implements ClientModInitializer {
         boolean leftClicked = leftDown && !mouseLeftWasDown;
         boolean leftReleased = !leftDown && mouseLeftWasDown;
 
+        int screenW = client.getWindow().getScaledWidth();
+        int screenH = client.getWindow().getScaledHeight();
+
         if (rightClicked && scalingHud == null) {
             List<Module> modules = moduleManager.getModules();
             for (int i = modules.size() - 1; i >= 0; i--) {
@@ -130,9 +136,9 @@ public class Sos0chekClient implements ClientModInitializer {
         if (scalingHud != null) {
             int popupW = 130;
             int popupH = 26;
-            int px = Math.min(scalingHud.getX(), client.getWindow().getScaledWidth() - popupW - 4);
+            int px = Math.min(scalingHud.getX(), screenW - popupW - 4);
             int py = scalingHud.getY() + scalingHud.getVisualHeight(client) + 4;
-            if (py + popupH > client.getWindow().getScaledHeight() - 4) {
+            if (py + popupH > screenH - 4) {
                 py = Math.max(4, scalingHud.getY() - popupH - 4);
             }
             scaleTrackX = px + 8;
@@ -154,6 +160,11 @@ public class Sos0chekClient implements ClientModInitializer {
                 configManager.save();
             }
         }
+
+        int activeSnapX = -1;
+        int activeSnapY = -1;
+        boolean snapToTopCenter = false;
+        boolean snapToCenter = false;
 
         if (!draggingScale) {
             if (leftClicked) {
@@ -178,12 +189,62 @@ public class Sos0chekClient implements ClientModInitializer {
                 if (leftDown) {
                     int vw = draggingHud.getVisualWidth(client);
                     int vh = draggingHud.getVisualHeight(client);
-                    int newX = (int) Math.round(mouseX - dragOffsetX);
-                    int newY = (int) Math.round(mouseY - dragOffsetY);
-                    newX = Math.max(0, Math.min(newX, client.getWindow().getScaledWidth() - vw));
-                    newY = Math.max(0, Math.min(newY, client.getWindow().getScaledHeight() - vh));
-                    draggingHud.setX(newX);
-                    draggingHud.setY(newY);
+
+                    int rawX = (int) Math.round(mouseX - dragOffsetX);
+                    int rawY = (int) Math.round(mouseY - dragOffsetY);
+                    rawX = Math.max(0, Math.min(rawX, screenW - vw));
+                    rawY = Math.max(0, Math.min(rawY, screenH - vh));
+
+                    // Стандартные точки привязки (standard snap points)
+                    int[][] anchors = {
+                            {8, 8},                                      // 0: верх-лево
+                            {(screenW - vw) / 2, 8},                     // 1: верх-центр
+                            {screenW - vw - 8, 8},                       // 2: верх-право
+                            {(screenW - vw) / 2, (screenH - vh) / 2},    // 3: центр экрана
+                            {(screenW - vw) / 2, screenH - vh - 8},      // 4: низ-центр
+                            {8, screenH - vh - 8},                       // 5: низ-лево
+                            {screenW - vw - 8, screenH - vh - 8}         // 6: низ-право
+                    };
+
+                    int snappedX = rawX;
+                    int snappedY = rawY;
+                    int activeAnchor = -1;
+
+                    for (int i = 0; i < anchors.length; i++) {
+                        int ax = anchors[i][0];
+                        int ay = anchors[i][1];
+                        if (Math.abs(rawX - ax) <= SNAP_RADIUS && Math.abs(rawY - ay) <= SNAP_RADIUS) {
+                            snappedX = ax;
+                            snappedY = ay;
+                            activeAnchor = i;
+                            break;
+                        }
+                    }
+
+                    if (draggingHud instanceof IslandModule island) {
+                        if (activeAnchor == 1) {
+                            island.setSnapCenter(true);
+                            snappedX = (screenW - vw) / 2;
+                            snappedY = 8;
+                            snapToTopCenter = true;
+                        } else if (activeAnchor == 3) {
+                            island.setSnapCenter(true);
+                            snappedX = (screenW - vw) / 2;
+                            snappedY = (screenH - vh) / 2;
+                            snapToCenter = true;
+                        } else {
+                            island.setSnapCenter(false);
+                        }
+                    }
+
+                    draggingHud.setX(snappedX);
+                    draggingHud.setY(snappedY);
+
+                    activeSnapX = snappedX;
+                    activeSnapY = snappedY;
+                    if (activeAnchor != -1 && !snapToTopCenter && !snapToCenter) {
+                        snapToCenter = true;
+                    }
                 } else {
                     draggingHud = null;
                     configManager.save();
@@ -194,15 +255,36 @@ public class Sos0chekClient implements ClientModInitializer {
         mouseLeftWasDown = leftDown;
         mouseRightWasDown = rightDown;
 
-        String hint = "HUD Layout  •  LMB: drag  •  RMB: resize  •  Close chat to save";
+        // Направляющие линии при привязке
+        if (draggingHud != null && activeSnapX != -1) {
+            if (snapToTopCenter || snapToCenter) {
+                context.fill(screenW / 2, 0, screenW / 2 + 1, screenH, 0x664F6BFF);
+            }
+            if (activeSnapY != -1) {
+                context.fill(0, activeSnapY, screenW, activeSnapY + 1, 0x444F6BFF);
+            }
+        }
+
+        // Подсказка
+        String hint = "HUD Layout  •  LMB: drag (snap to points)  •  RMB: resize  •  Close chat to save";
         int hintWidth = SmoothFont.getWidth(hint) + 16;
-        int hintX = (client.getWindow().getScaledWidth() - hintWidth) / 2;
-        int hintY = 6;
+        int hintX = (screenW - hintWidth) / 2;
+        int hintY = 28;
 
         RenderUtils.roundedRect(context, hintX, hintY, hintWidth, 18, 5, 0xE618181E);
         RenderUtils.roundedOutline(context, hintX, hintY, hintWidth, 18, 5, 0x554F6BFF);
         SmoothFont.drawCentered(context, hint, hintX + hintWidth / 2, hintY + 5, 0xFF93C5FD);
 
+        // Стандартные точки привязки на экране
+        drawSnapMarker(context, 8, 8);
+        drawSnapMarker(context, screenW / 2, 8);
+        drawSnapMarker(context, screenW - 8, 8);
+        drawSnapMarker(context, screenW / 2, screenH / 2);
+        drawSnapMarker(context, screenW / 2, screenH - 8);
+        drawSnapMarker(context, 8, screenH - 8);
+        drawSnapMarker(context, screenW - 8, screenH - 8);
+
+        // Рисуем HUD модули
         for (Module m : moduleManager.getModules()) {
             if (m instanceof HudModule hm) {
                 int vw = hm.getVisualWidth(client);
@@ -214,12 +296,13 @@ public class Sos0chekClient implements ClientModInitializer {
             }
         }
 
+        // Плавающий ползунок масштаба
         if (scalingHud != null) {
             int popupW = 130;
             int popupH = 26;
-            int px = Math.min(scalingHud.getX(), client.getWindow().getScaledWidth() - popupW - 4);
+            int px = Math.min(scalingHud.getX(), screenW - popupW - 4);
             int py = scalingHud.getY() + scalingHud.getVisualHeight(client) + 4;
-            if (py + popupH > client.getWindow().getScaledHeight() - 4) {
+            if (py + popupH > screenH - 4) {
                 py = Math.max(4, scalingHud.getY() - popupH - 4);
             }
 
@@ -232,6 +315,11 @@ public class Sos0chekClient implements ClientModInitializer {
             float pct = (scalingHud.getScale() - 0.5f) / 1.5f;
             RenderUtils.sliderTrack(context, px + 8, py + 17, popupW - 16, pct, 0xFF4F6BFF);
         }
+    }
+
+    private static void drawSnapMarker(DrawContext context, int cx, int cy) {
+        RenderUtils.roundedRect(context, cx - 2, cy - 2, 4, 4, 2, 0x884F6BFF);
+        RenderUtils.roundedOutline(context, cx - 3, cy - 3, 6, 6, 3, 0x554F6BFF);
     }
 
     private static boolean isInside(double mx, double my, int x, int y, int w, int h) {
