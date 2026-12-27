@@ -38,10 +38,12 @@ public abstract class HudModule extends Module {
     public abstract void renderContent(DrawContext context, float tickDelta, boolean editMode);
 
     private void applyScale(DrawContext context, float s) {
+        int gx = getX();
+        int gy = getY();
         context.getMatrices().pushMatrix();
-        context.getMatrices().translate(x, y);
+        context.getMatrices().translate(gx, gy);
         context.getMatrices().scale(s, s);
-        context.getMatrices().translate(-x, -y);
+        context.getMatrices().translate(-gx, -gy);
     }
 
     @Override
@@ -57,6 +59,8 @@ public abstract class HudModule extends Module {
 
     public void renderHudEdit(DrawContext context, float tickDelta, boolean hovered, boolean dragging) {
         MinecraftClient client = MinecraftClient.getInstance();
+        int ix = getX();
+        int iy = getY();
         int vw = getVisualWidth(client);
         int vh = getVisualHeight(client);
 
@@ -74,14 +78,14 @@ public abstract class HudModule extends Module {
         else if (isEnabled()) borderColor = 0xFF4F6BFF;
         else borderColor = 0xFF52525B;
 
-        RenderUtils.roundedOutline(context, x, y, vw, vh, 5, borderColor);
+        RenderUtils.roundedOutline(context, ix, iy, vw, vh, 5, borderColor);
 
         if (hovered || dragging) {
-            String pos = x + ", " + y + "  (" + String.format("%.1fx", scale) + ")";
+            String pos = ix + ", " + iy + "  (" + String.format("%.1fx", scale) + ")";
             int pw = SmoothFont.getWidth(pos) + 8;
-            int py = Math.max(0, y - 13);
-            RenderUtils.roundedRect(context, x, py, pw, 12, 3, 0xFF4F6BFF);
-            SmoothFont.drawShadow(context, pos, x + 4, py + 2, 0xFFFFFFFF);
+            int py = Math.max(0, iy - 13);
+            RenderUtils.roundedRect(context, ix, py, pw, 12, 3, 0xFF4F6BFF);
+            SmoothFont.drawShadow(context, pos, ix + 4, py + 2, 0xFFFFFFFF);
         }
     }
 }
