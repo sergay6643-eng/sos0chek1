@@ -14,8 +14,8 @@ import java.util.List;
 public class ArrayListModule extends HudModule {
     public ArrayListModule() {
         super("ArrayList", "Shows enabled modules");
-        this.x = 320;
-        this.y = 10;
+        this.x = 260;
+        this.y = 8;
     }
 
     private List<Module> getActive() {
@@ -28,16 +28,16 @@ public class ArrayListModule extends HudModule {
     @Override
     public int getWidth(MinecraftClient client) {
         List<Module> active = getActive();
-        if (active.isEmpty()) return 86;
+        if (active.isEmpty()) return 76;
         int max = 0;
         for (Module m : active) max = Math.max(max, SmoothFont.getWidth(m.getName()));
-        return max + 18;
+        return max + 14;
     }
 
     @Override
     public int getHeight(MinecraftClient client) {
         List<Module> active = getActive();
-        return active.isEmpty() ? 20 : active.size() * 15 + 6;
+        return active.isEmpty() ? 18 : active.size() * 13 + 8;
     }
 
     @Override
@@ -48,21 +48,21 @@ public class ArrayListModule extends HudModule {
         int w = getWidth(client);
         int h = getHeight(client);
 
-        RenderUtils.roundedRect(context, x, y, w, h, 7, 0xC818181E);
-        RenderUtils.roundedOutline(context, x, y, w, h, 7, 0x18FFFFFF);
+        RenderUtils.roundedRect(context, x, y, w, h, 5, 0xC818181E);
+        RenderUtils.roundedOutline(context, x, y, w, h, 5, 0x18FFFFFF);
 
         if (active.isEmpty()) {
-            if (editMode) SmoothFont.drawShadow(context, "ArrayList", x + 8, y + 6, 0xFF888899);
+            if (editMode) SmoothFont.drawShadow(context, "ArrayList", x + 6, y + 5, 0xFF888899);
             return;
         }
 
-        RenderUtils.roundedRect(context, x + w - 3, y + 4, 2, h - 8, 1, 0xFF4F6BFF);
         int rowY = y + 4;
         for (Module m : active) {
             String name = m.getName();
             int tw = SmoothFont.getWidth(name);
-            SmoothFont.drawShadow(context, name, x + w - tw - 8, rowY, 0xFFE4E4E7);
-            rowY += 15;
+            SmoothFont.drawShadow(context, name, x + w - tw - 6, rowY, 0xFFE4E4E7);
+            rowY += 13;
         }
+        context.fill(x + w - 2, y + 4, x + w - 1, y + h - 4, 0xFF4F6BFF);
     }
 }
