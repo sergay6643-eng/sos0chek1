@@ -10,34 +10,30 @@ import net.minecraft.client.gui.DrawContext;
 public class WatermarkModule extends HudModule {
     public WatermarkModule() {
         super("Watermark", "Modern client badge");
-        this.x = 10;
-        this.y = 10;
+        this.x = 8;
+        this.y = 8;
     }
 
     private String getText() {
-        return Sos0chekClient.MOD_NAME + "  v" + Sos0chekClient.VERSION;
+        return Sos0chekClient.MOD_NAME + " v" + Sos0chekClient.VERSION;
     }
 
     @Override
     public int getWidth(MinecraftClient client) {
-        return SmoothFont.getWidth(getText()) + 26;
+        return SmoothFont.getWidth(getText()) + 18;
     }
 
     @Override
     public int getHeight(MinecraftClient client) {
-        return 20;
+        return 18;
     }
 
     @Override
     public void renderContent(DrawContext context, float tickDelta, boolean editMode) {
         int w = getWidth(MinecraftClient.getInstance());
-        RenderUtils.shadow(context, x, y, w, 20, 7, 0x55000000);
-        RenderUtils.roundedRect(context, x, y, w, 20, 7, 0xD818181E);
-        RenderUtils.roundedOutline(context, x, y, w, 20, 7, 0x22FFFFFF);
-
-        // Accent dot
-        RenderUtils.roundedRect(context, x + 7, y + 7, 6, 6, 3, 0xFF4F6BFF);
-
-        SmoothFont.drawShadow(context, getText(), x + 17, y + 5, 0xFFF4F4F5);
+        RenderUtils.roundedRect(context, x, y, w, 18, 5, 0xE618181E);
+        RenderUtils.roundedOutline(context, x, y, w, 18, 5, 0x22FFFFFF);
+        context.fill(x + 6, y + 6, x + 12, y + 12, 0xFF4F6BFF);
+        SmoothFont.drawShadow(context, getText(), x + 16, y + 5, 0xFFFFFFFF);
     }
 }
