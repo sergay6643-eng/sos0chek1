@@ -5,6 +5,8 @@ import dev.sos0chek.gui.ClickGuiScreen;
 import dev.sos0chek.module.HudModule;
 import dev.sos0chek.module.Module;
 import dev.sos0chek.module.ModuleManager;
+import dev.sos0chek.utils.RenderUtils;
+import dev.sos0chek.utils.SmoothFont;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -127,12 +129,14 @@ public class Sos0chekClient implements ClientModInitializer {
         }
         mouseWasDown = down;
 
-        String hint = "HUD Layout: drag modules with LMB | Close chat to finish";
-        int hintWidth = client.textRenderer.getWidth(hint);
+        String hint = "HUD Layout  •  Drag with LMB  •  Close chat to save";
+        int hintWidth = SmoothFont.getWidth(hint) + 24;
         int hintX = (client.getWindow().getScaledWidth() - hintWidth) / 2;
-        int hintY = 4;
-        context.fill(hintX - 4, hintY - 2, hintX + hintWidth + 4, hintY + 12, 0xAA000000);
-        context.drawTextWithShadow(client.textRenderer, hint, hintX, hintY, 0xFF00D4FF);
+        int hintY = 8;
+
+        RenderUtils.roundedRect(context, hintX, hintY, hintWidth, 22, 8, 0xE618181E);
+        RenderUtils.roundedOutline(context, hintX, hintY, hintWidth, 22, 8, 0x334F6BFF);
+        SmoothFont.drawCentered(context, hint, hintX + hintWidth / 2, hintY + 6, 0xFF93C5FD);
 
         for (Module m : moduleManager.getModules()) {
             if (m instanceof HudModule hm) {
