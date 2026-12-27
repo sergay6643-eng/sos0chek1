@@ -3,8 +3,6 @@
   "package": "dev.sos0chek.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "FogRendererMixin",
-    "BiomeMixin",
     "HandledScreenMixin"
   ],
   "injectors": {
