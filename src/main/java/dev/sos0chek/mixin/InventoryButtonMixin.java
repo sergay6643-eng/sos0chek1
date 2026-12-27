@@ -1,0 +1,36 @@
+package dev.sos0chek.mixin;
+
+import dev.sos0chek.module.visual.InventoryPresetModule;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(HandledScreen.class)
+public class InventoryButtonMixin {
+    @Inject(method = "init", at = @At("TAIL"))
+    private void sos0chek$addButtons(CallbackInfo ci) {
+        HandledScreen<?> screen = (HandledScreen<?>) (Object) this;
+
+        screen.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Save Preset"),
+                button -> {
+                    if (InventoryPresetModule.INSTANCE != null) {
+                        InventoryPresetModule.INSTANCE.savePreset();
+                    }
+                }
+        ).dimensions(10, 10, 80, 20).build());
+
+        screen.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Load Preset"),
+                button -> {
+                    if (InventoryPresetModule.INSTANCE != null) {
+                        InventoryPresetModule.INSTANCE.loadPreset();
+                    }
+                }
+        ).dimensions(10, 32, 80, 20).build());
+    }
+}
