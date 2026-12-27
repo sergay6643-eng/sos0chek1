@@ -9,22 +9,22 @@ import net.minecraft.client.gui.DrawContext;
 public class FpsModule extends HudModule {
     public FpsModule() {
         super("FPS", "Shows FPS counter");
-        this.x = 10;
-        this.y = 62;
+        this.x = 8;
+        this.y = 52;
     }
 
     private String getText(MinecraftClient client) {
-        return "FPS  " + client.getCurrentFps();
+        return "FPS " + client.getCurrentFps();
     }
 
     @Override
     public int getWidth(MinecraftClient client) {
-        return SmoothFont.getWidth(getText(client)) + 18;
+        return SmoothFont.getWidth(getText(client)) + 12;
     }
 
     @Override
     public int getHeight(MinecraftClient client) {
-        return 20;
+        return 18;
     }
 
     @Override
@@ -33,9 +33,8 @@ public class FpsModule extends HudModule {
         if (!editMode && client.player == null) return;
         String text = getText(client);
         int w = getWidth(client);
-
-        RenderUtils.roundedRect(context, x, y, w, 20, 6, 0xC818181E);
-        RenderUtils.roundedOutline(context, x, y, w, 20, 6, 0x18FFFFFF);
-        SmoothFont.drawShadow(context, text, x + 9, y + 5, 0xFF93C5FD);
+        RenderUtils.roundedRect(context, x, y, w, 18, 5, 0xC818181E);
+        RenderUtils.roundedOutline(context, x, y, w, 18, 5, 0x18FFFFFF);
+        SmoothFont.drawShadow(context, text, x + 6, y + 5, 0xFF93C5FD);
     }
 }
