@@ -34,3 +34,15 @@ public class ModuleManager {
                 .toList();
     }
 }
+    public void init() {
+        register(new WatermarkModule());
+        register(new CoordinatesModule());
+        register(new FpsModule());
+        register(new PingModule());
+        register(new ArmorHudModule());
+        register(new ArrayListModule());
+        register(new FullbrightModule());
+        register(new PotionsHudModule());
+        register(new WorldVisualsModule());
+        register(new ItemScrollerModule());
+    }
