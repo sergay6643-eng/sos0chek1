@@ -1,6 +1,8 @@
 package dev.sos0chek.module.visual;
 
 import dev.sos0chek.module.HudModule;
+import dev.sos0chek.utils.RenderUtils;
+import dev.sos0chek.utils.SmoothFont;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -12,9 +14,9 @@ import java.util.List;
 
 public class PotionsHudModule extends HudModule {
     public PotionsHudModule() {
-        super("PotionsHud", "Shows active potion effects with duration");
-        this.x = 300;
-        this.y = 100;
+        super("PotionsHud", "Shows active potion effects");
+        this.x = 240;
+        this.y = 60;
     }
 
     private List<StatusEffectInstance> getEffects(MinecraftClient client) {
@@ -29,31 +31,27 @@ public class PotionsHudModule extends HudModule {
         String name = Text.translatable(effect.getTranslationKey()).getString();
         int ticks = effect.getDuration();
         String dur;
-        if (ticks < 0) {
-            dur = "**:**";
-        } else {
-            int totalSeconds = ticks / 20;
-            dur = String.format("%d:%02d", totalSeconds / 60, totalSeconds % 60);
+        if (ticks < 0) dur = "**:**";
+        else {
+            int s = ticks / 20;
+            dur = String.format("%d:%02d", s / 60, s % 60);
         }
-        return name + " " + dur;
+        return name + "  " + dur;
     }
 
     @Override
     public int getWidth(MinecraftClient client) {
         List<StatusEffectInstance> effects = getEffects(client);
-        if (effects.isEmpty()) return 90;
+        if (effects.isEmpty()) return 100;
         int max = 0;
-        for (StatusEffectInstance e : effects) {
-            max = Math.max(max, client.textRenderer.getWidth(formatEffect(e)));
-        }
-        return max + 8;
+        for (StatusEffectInstance e : effects) max = Math.max(max, SmoothFont.getWidth(formatEffect(e)));
+        return max + 18;
     }
 
     @Override
     public int getHeight(MinecraftClient client) {
         List<StatusEffectInstance> effects = getEffects(client);
-        if (effects.isEmpty()) return 16;
-        return effects.size() * 12 + 2;
+        return effects.isEmpty() ? 20 : effects.size() * 16 + 8;
     }
 
     @Override
@@ -64,20 +62,19 @@ public class PotionsHudModule extends HudModule {
         int w = getWidth(client);
         int h = getHeight(client);
 
-        context.fill(x, y, x + w, y + h, 0x80000000);
+        RenderUtils.roundedRect(context, x, y, w, h, 8, 0xC818181E);
+        RenderUtils.roundedOutline(context, x, y, w, h, 8, 0x18FFFFFF);
 
         if (effects.isEmpty()) {
-            if (editMode) {
-                context.drawTextWithShadow(client.textRenderer, "PotionsHud", x + 4, y + 4, 0xFFAAAAAA);
-            }
+            if (editMode) SmoothFont.drawShadow(context, "PotionsHud", x + 8, y + 6, 0xFF888899);
             return;
         }
 
-        int rowY = y + 1;
-        for (StatusEffectInstance effect : effects) {
-            String text = formatEffect(effect);
-            context.drawTextWithShadow(client.textRenderer, text, x + 4, rowY, 0xFFFFFFFF);
-            rowY += 12;
+        int rowY = y + 5;
+        for (StatusEffectInstance e : effects) {
+            RenderUtils.roundedRect(context, x + 6, rowY + 2, 4, 4, 2, 0xFF4F6BFF);
+            SmoothFont.drawShadow(context, formatEffect(e), x + 14, rowY, 0xFFE4E4E7);
+            rowY += 16;
         }
     }
 }
