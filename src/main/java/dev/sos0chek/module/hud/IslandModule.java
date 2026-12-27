@@ -10,56 +10,57 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
 
 public class IslandModule extends HudModule {
-    private static final int HEIGHT = 22;
-    private static final int PADDING = 11;
+    private static final int HEIGHT = 24;
+    private static final int PADDING = 12;
     private static final int DOT_SIZE = 6;
-    private static final int GAP = 9;
+    private static final int GAP = 10;
 
     private final BooleanSetting showWatermark;
     private final BooleanSetting showFps;
     private final BooleanSetting showPing;
-    private final BooleanSetting showDot;
     private final BooleanSetting showCoords;
+    private final BooleanSetting showDot;
+    private final BooleanSetting snapCenter;
 
-    private boolean userMoved = false;
+    private float smoothWidth = -1f;
 
     public IslandModule() {
-        super("DynamicIsland", "iOS-style island: watermark, FPS, ping, coords");
+        super("DynamicIsland", "Modern iOS-style island");
+        this.y = 8;
+
         showWatermark = addBoolean("Watermark", true);
         showFps = addBoolean("FPS", true);
         showPing = addBoolean("Ping", true);
         showCoords = addBoolean("Coords", false);
         showDot = addBoolean("Status Dot", true);
+        snapCenter = addBoolean("Center Snap", true);
+
         setEnabled(true);
     }
 
-    @Override
-    public void setX(int x) {
-        super.setX(x);
-        userMoved = true;
+    public void setSnapCenter(boolean value) {
+        snapCenter.setValue(value);
     }
 
-    @Override
-    public void setY(int y) {
-        super.setY(y);
-        userMoved = true;
+    public boolean isSnapCenter() {
+        return snapCenter.getValue();
     }
 
     @Override
     public int getX() {
-        if (!userMoved) {
+        if (snapCenter.getValue()) {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client != null && client.getWindow() != null) {
                 int vw = getVisualWidth(client);
                 return Math.max(0, (client.getWindow().getScaledWidth() - vw) / 2);
             }
+            return 8;
         }
         return super.getX();
     }
 
     @Override
     public int getY() {
-        if (!userMoved) return 6;
         return super.getY();
     }
 
@@ -89,17 +90,33 @@ public class IslandModule extends HudModule {
         return 0xFFF87171;
     }
 
-    private String brand() { return Sos0chekClient.MOD_NAME; }
-    private String fpsText(MinecraftClient client) { return getFps(client) + " FPS"; }
-    private String pingText(MinecraftClient client) { return getPing(client) + " ms"; }
-    private String coordsText(MinecraftClient client) {
-        if (client.player == null) return "0 / 0 / 0";
-        return client.player.getBlockX() + " / " + client.player.getBlockY() + " / " + client.player.getBlockZ();
+    private String brand() {
+        return Sos0chekClient.MOD_NAME;
     }
 
-    @Override
-    public int getWidth(MinecraftClient client) {
-        int w = PADDING;
+    private String fpsVal(MinecraftClient client) {
+        return String.valueOf(getFps(client));
+    }
+
+    private String fpsLabel() {
+        return " FPS";
+    }
+
+    private String pingVal(MinecraftClient client) {
+        return String.valueOf(getPing(client));
+    }
+
+    private String pingLabel() {
+        return " ms";
+    }
+
+    private String coordsVal(MinecraftClient client) {
+        if (client.player == null) return "0, 0, 0";
+        return client.player.getBlockX() + ", " + client.player.getBlockY() + ", " + client.player.getBlockZ();
+    }
+
+    private int getTargetWidth(MinecraftClient client) {
+        int w = PADDING * 2;
         boolean hasPrev = false;
 
         if (showDot.getValue()) {
@@ -111,22 +128,48 @@ public class IslandModule extends HudModule {
             hasPrev = true;
         }
         if (showFps.getValue()) {
-            w += (hasPrev ? GAP + 1 + GAP : 0) + SmoothFont.getWidth(fpsText(client));
+            int fw = SmoothFont.getWidth(fpsVal(client)) + SmoothFont.getWidth(fpsLabel());
+            w += (hasPrev ? GAP + 1 + GAP : 0) + fw;
             hasPrev = true;
         }
         if (showPing.getValue()) {
-            w += (hasPrev ? GAP + 1 + GAP : 0) + SmoothFont.getWidth(pingText(client));
+            int pw = SmoothFont.getWidth(pingVal(client)) + SmoothFont.getWidth(pingLabel());
+            w += (hasPrev ? GAP + 1 + GAP : 0) + pw;
             hasPrev = true;
         }
         if (showCoords.getValue()) {
-            w += (hasPrev ? GAP + 1 + GAP : 0) + SmoothFont.getWidth(coordsText(client));
+            int cw = SmoothFont.getWidth("XYZ ") + SmoothFont.getWidth(coordsVal(client));
+            w += (hasPrev ? GAP + 1 + GAP : 0) + cw;
             hasPrev = true;
         }
 
-        if (!hasPrev) {
-            return 36; // минимальная капсула, если всё выключено
+        if (!hasPrev) return 44;
+        return w;
+    }
+
+    private void updateSmoothWidth(MinecraftClient client) {
+        float target = getTargetWidth(client);
+        if (smoothWidth < 0f) {
+            smoothWidth = target;
+            return;
         }
-        return w + PADDING;
+        float diff = target - smoothWidth;
+        if (Math.abs(diff) < 0.25f) {
+            smoothWidth = target;
+        } else {
+            smoothWidth += diff * 0.22f;
+        }
+    }
+
+    @Override
+    public void onTick() {
+        updateSmoothWidth(MinecraftClient.getInstance());
+    }
+
+    @Override
+    public int getWidth(MinecraftClient client) {
+        if (smoothWidth < 0f) smoothWidth = getTargetWidth(client);
+        return Math.max(24, Math.round(smoothWidth));
     }
 
     @Override
@@ -139,45 +182,70 @@ public class IslandModule extends HudModule {
         MinecraftClient client = MinecraftClient.getInstance();
         if (!editMode && client.player == null) return;
 
+        updateSmoothWidth(client);
+
         int ix = getX();
         int iy = getY();
         int w = getWidth(client);
         int h = getHeight(client);
+        int radius = h / 2;
 
-        RenderUtils.roundedRect(context, ix, iy, w, h, h / 2, 0xF0000000);
-        RenderUtils.roundedOutline(context, ix, iy, w, h, h / 2, 0x30FFFFFF);
-        context.fill(ix + h / 2, iy + 1, ix + w - h / 2, iy + 2, 0x18FFFFFF);
+        // Мягкая тень под капсулой
+        RenderUtils.roundedRect(context, ix, iy + 3, w, h, radius, 0x30000000);
+        RenderUtils.roundedRect(context, ix, iy + 1, w, h, radius, 0x55000000);
 
-        boolean any = showWatermark.getValue() || showFps.getValue() || showPing.getValue() || showCoords.getValue();
-        if (!any && !showDot.getValue()) {
-            return;
-        }
+        // Основной фон Dynamic Island
+        RenderUtils.roundedRect(context, ix, iy, w, h, radius, 0xF5060609);
+        RenderUtils.roundedOutline(context, ix, iy, w, h, radius, 0x2EFFFFFF);
 
-        int cursorX = ix + PADDING;
-        int centerY = iy + (h - 9) / 2;
+        // Стеклянный блик сверху и снизу
+        context.fill(ix + radius, iy + 1, ix + w - radius, iy + 2, 0x24FFFFFF);
+        context.fill(ix + radius, iy + h - 1, ix + w - radius, iy + h, 0x10FFFFFF);
+
         int fps = getFps(client);
         int ping = getPing(client);
 
+        boolean any = showWatermark.getValue() || showFps.getValue()
+                || showPing.getValue() || showCoords.getValue();
+
+        if (!any && !showDot.getValue()) return;
+
+        int cursorX = ix + PADDING;
+        int centerY = iy + (h - 9) / 2;
+
+        boolean hasPrev = false;
+
         if (showDot.getValue()) {
             int dotColor;
-            if (fps < 30 || ping > 150) {
+            boolean danger = fps < 30 || ping > 150;
+            boolean warn = fps < 60 || ping > 100;
+
+            if (danger) {
                 long t = System.currentTimeMillis();
-                int pulse = (int) (128 + 127 * Math.sin(t / 180.0));
+                int pulse = (int) (140 + 115 * Math.sin(t / 180.0));
                 dotColor = (pulse << 24) | 0xF87171;
-            } else if (fps < 60 || ping > 100) {
+            } else if (warn) {
                 dotColor = 0xFFFACC15;
             } else {
                 dotColor = 0xFF4ADE80;
             }
-            RenderUtils.roundedRect(context, cursorX, iy + (h - DOT_SIZE) / 2, DOT_SIZE, DOT_SIZE, DOT_SIZE / 2, dotColor);
-            cursorX += DOT_SIZE;
-        }
 
-        boolean hasPrev = showDot.getValue();
+            // Ореол вокруг точки
+            int haloColor = (dotColor & 0x00FFFFFF) | 0x40000000;
+            RenderUtils.roundedRect(context, cursorX - 2, iy + (h - DOT_SIZE) / 2 - 2,
+                    DOT_SIZE + 4, DOT_SIZE + 4, (DOT_SIZE + 4) / 2, haloColor);
+
+            // Точка
+            RenderUtils.roundedRect(context, cursorX, iy + (h - DOT_SIZE) / 2,
+                    DOT_SIZE, DOT_SIZE, DOT_SIZE / 2, dotColor);
+
+            cursorX += DOT_SIZE;
+            hasPrev = true;
+        }
 
         if (showWatermark.getValue()) {
             if (hasPrev) cursorX += GAP;
-            SmoothFont.drawShadow(context, brand(), cursorX, centerY, 0xFFFFFFFF);
+            SmoothFont.drawShadow(context, brand(), cursorX, centerY, 0xFFF8FAFC);
             cursorX += SmoothFont.getWidth(brand());
             hasPrev = true;
         }
@@ -185,32 +253,44 @@ public class IslandModule extends HudModule {
         if (showFps.getValue()) {
             if (hasPrev) {
                 cursorX += GAP;
-                context.fill(cursorX, iy + 6, cursorX + 1, iy + h - 6, 0x33FFFFFF);
+                context.fill(cursorX, iy + 7, cursorX + 1, iy + h - 7, 0x26FFFFFF);
                 cursorX += 1 + GAP;
             }
-            SmoothFont.drawShadow(context, fpsText(client), cursorX, centerY, fpsColor(fps));
-            cursorX += SmoothFont.getWidth(fpsText(client));
+            String val = fpsVal(client);
+            String lbl = fpsLabel();
+            SmoothFont.drawShadow(context, val, cursorX, centerY, fpsColor(fps));
+            cursorX += SmoothFont.getWidth(val);
+            SmoothFont.drawShadow(context, lbl, cursorX, centerY, 0xFF94A3B8);
+            cursorX += SmoothFont.getWidth(lbl);
             hasPrev = true;
         }
 
         if (showPing.getValue()) {
             if (hasPrev) {
                 cursorX += GAP;
-                context.fill(cursorX, iy + 6, cursorX + 1, iy + h - 6, 0x33FFFFFF);
+                context.fill(cursorX, iy + 7, cursorX + 1, iy + h - 7, 0x26FFFFFF);
                 cursorX += 1 + GAP;
             }
-            SmoothFont.drawShadow(context, pingText(client), cursorX, centerY, pingColor(ping));
-            cursorX += SmoothFont.getWidth(pingText(client));
+            String val = pingVal(client);
+            String lbl = pingLabel();
+            SmoothFont.drawShadow(context, val, cursorX, centerY, pingColor(ping));
+            cursorX += SmoothFont.getWidth(val);
+            SmoothFont.drawShadow(context, lbl, cursorX, centerY, 0xFF94A3B8);
+            cursorX += SmoothFont.getWidth(lbl);
             hasPrev = true;
         }
 
         if (showCoords.getValue()) {
             if (hasPrev) {
                 cursorX += GAP;
-                context.fill(cursorX, iy + 6, cursorX + 1, iy + h - 6, 0x33FFFFFF);
+                context.fill(cursorX, iy + 7, cursorX + 1, iy + h - 7, 0x26FFFFFF);
                 cursorX += 1 + GAP;
             }
-            SmoothFont.drawShadow(context, coordsText(client), cursorX, centerY, 0xFFE4E4E7);
+            String prefix = "XYZ ";
+            String val = coordsVal(client);
+            SmoothFont.drawShadow(context, prefix, cursorX, centerY, 0xFF94A3B8);
+            cursorX += SmoothFont.getWidth(prefix);
+            SmoothFont.drawShadow(context, val, cursorX, centerY, 0xFFE4E4E7);
         }
     }
 }
