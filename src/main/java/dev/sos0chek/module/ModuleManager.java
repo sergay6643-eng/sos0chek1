@@ -12,10 +12,7 @@ public class ModuleManager {
 
     public void init() {
         // HUD
-        register(new WatermarkModule());
         register(new CoordinatesModule());
-        register(new FpsModule());
-        register(new PingModule());
         register(new ArmorHudModule());
         register(new ArrayListModule());
         register(new PotionsHudModule());
@@ -30,9 +27,26 @@ public class ModuleManager {
         register(new InventoryPresetModule());
     }
 
-    public void register(Module module) { modules.add(module); }
-    public List<Module> getModules() { return modules; }
+    public void register(Module module) {
+        modules.add(module);
+    }
+
+    public List<Module> getModules() {
+        return modules;
+    }
+
     public List<Module> getModulesByCategory(Category category) {
-        return modules.stream().filter(m -> m.getCategory() == category).toList();
+        return modules.stream()
+                .filter(m -> m.getCategory() == category)
+                .toList();
+    }
+
+    public <T extends Module> T getModule(Class<T> clazz) {
+        for (Module m : modules) {
+            if (clazz.isInstance(m)) {
+                return clazz.cast(m);
+            }
+        }
+        return null;
     }
 }
