@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import dev.sos0chek.Sos0chekClient;
+import dev.sos0chek.module.BooleanSetting;
 import dev.sos0chek.module.HudModule;
 import dev.sos0chek.module.Module;
 import dev.sos0chek.module.Slider;
@@ -88,6 +89,14 @@ public class ConfigManager {
                 mod.add("sliders", slidersObj);
             }
 
+            if (!m.getBooleans().isEmpty()) {
+                JsonObject boolObj = new JsonObject();
+                for (BooleanSetting b : m.getBooleans()) {
+                    boolObj.addProperty(b.getName(), b.getValue());
+                }
+                mod.add("booleans", boolObj);
+            }
+
             modules.add(m.getName(), mod);
         }
         root.add("modules", modules);
@@ -132,6 +141,15 @@ public class ConfigManager {
                         for (Slider s : m.getSliders()) {
                             if (slidersObj.has(s.getName())) {
                                 s.setValue(slidersObj.get(s.getName()).getAsFloat());
+                            }
+                        }
+                    }
+
+                    if (mod.has("booleans")) {
+                        JsonObject boolObj = mod.getAsJsonObject("booleans");
+                        for (BooleanSetting b : m.getBooleans()) {
+                            if (boolObj.has(b.getName())) {
+                                b.setValue(boolObj.get(b.getName()).getAsBoolean());
                             }
                         }
                     }
