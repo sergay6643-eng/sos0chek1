@@ -1,11 +1,13 @@
 package dev.sos0chek.module;
 
+import dev.sos0chek.utils.RenderUtils;
+import dev.sos0chek.utils.SmoothFont;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
 public abstract class HudModule extends Module {
-    protected int x = 4;
-    protected int y = 4;
+    protected int x = 10;
+    protected int y = 10;
 
     public HudModule(String name, String description) {
         super(name, description, Category.HUD);
@@ -26,29 +28,27 @@ public abstract class HudModule extends Module {
     }
 
     public void renderHudEdit(DrawContext context, float tickDelta, boolean hovered, boolean dragging) {
-        renderContent(context, tickDelta, true);
         int w = Math.max(1, getWidth(MinecraftClient.getInstance()));
         int h = Math.max(1, getHeight(MinecraftClient.getInstance()));
-        int borderColor;
-        if (dragging) {
-            borderColor = 0xFFFFCC00;
-        } else if (hovered) {
-            borderColor = 0xFF00FF00;
-        } else if (isEnabled()) {
-            borderColor = 0xFF00D4FF;
-        } else {
-            borderColor = 0xFF888888;
-        }
-        drawBorder(context, x, y, w, h, borderColor);
-        if (!isEnabled()) {
-            context.fill(x, y, x + w, y + h, 0x55000000);
-        }
-    }
 
-    protected void drawBorder(DrawContext ctx, int x, int y, int w, int h, int color) {
-        ctx.fill(x, y, x + w, y + 1, color);
-        ctx.fill(x, y + h - 1, x + w, y + h, color);
-        ctx.fill(x, y, x + 1, y + h, color);
-        ctx.fill(x + w - 1, y, x + w, y + h, color);
+        RenderUtils.roundedRect(context, x, y, w, h, 6, 0xAA16161C);
+        renderContent(context, tickDelta, true);
+
+        int borderColor;
+        if (dragging) borderColor = 0xFF4F6BFF;
+        else if (hovered) borderColor = 0xFF4ADE80;
+        else if (isEnabled()) borderColor = 0xFF4F6BFF;
+        else borderColor = 0xFF52525B;
+
+        RenderUtils.roundedOutline(context, x, y, w, h, 6, borderColor);
+
+        if (hovered || dragging) {
+            String pos = x + ", " + y;
+            int pw = SmoothFont.getWidth(pos) + 10;
+            int px = x + w - pw;
+            int py = y - 14;
+            RenderUtils.roundedRect(context, px, py, pw, 12, 4, 0xFF4F6BFF);
+            SmoothFont.drawShadow(context, pos, px + 5, py + 2, 0xFFFFFFFF);
+        }
     }
 }
