@@ -43,9 +43,7 @@ public class ConfigManager {
                 e.printStackTrace();
             }
         }
-        if (!names.contains("default")) {
-            names.add("default");
-        }
+        if (!names.contains("default")) names.add("default");
         Collections.sort(names);
         return names;
     }
@@ -79,6 +77,7 @@ public class ConfigManager {
             if (m instanceof HudModule hm) {
                 mod.addProperty("x", hm.getX());
                 mod.addProperty("y", hm.getY());
+                mod.addProperty("scale", hm.getScale());
             }
 
             if (!m.getSliders().isEmpty()) {
@@ -109,9 +108,8 @@ public class ConfigManager {
     public void load(String name) {
         String safe = sanitize(name);
         Path path = pathFor(safe);
-        if (!Files.exists(path)) {
-            return;
-        }
+        if (!Files.exists(path)) return;
+
         try {
             JsonObject root = gson.fromJson(Files.readString(path), JsonObject.class);
             if (root == null || !root.has("modules")) return;
@@ -126,6 +124,7 @@ public class ConfigManager {
                     if (m instanceof HudModule hm) {
                         if (mod.has("x")) hm.setX(mod.get("x").getAsInt());
                         if (mod.has("y")) hm.setY(mod.get("y").getAsInt());
+                        if (mod.has("scale")) hm.setScale(mod.get("scale").getAsFloat());
                     }
 
                     if (mod.has("sliders")) {
