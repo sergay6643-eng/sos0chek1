@@ -1,6 +1,7 @@
 package dev.sos0chek.gui;
 
 import dev.sos0chek.Sos0chekClient;
+import dev.sos0chek.module.BooleanSetting;
 import dev.sos0chek.module.Category;
 import dev.sos0chek.module.Module;
 import dev.sos0chek.module.Slider;
@@ -54,6 +55,16 @@ public class ClickGuiScreen extends Screen {
     private int getPanelX() { return (this.width - getPanelW()) / 2; }
     private int getPanelY() { return (this.height - getPanelH()) / 2; }
 
+    private int getCardHeight(Module module) {
+        if (!module.isEnabled()) return 22;
+        int sliders = module.getSliders().size();
+        int bools = module.getBooleans().size();
+        int extra = 0;
+        if (bools > 0) extra += bools * 15 + 2;
+        if (sliders > 0) extra += sliders * 17 + 2;
+        return 22 + extra;
+    }
+
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
     }
@@ -78,7 +89,6 @@ public class ClickGuiScreen extends Screen {
 
         if (activeSlider != null) {
             if (mouseDown) {
-                int col = 0; // пересчитаем ниже по позиции активного слайдера
                 updateSliderFromMouse(activeSlider, mouseX, activeSliderTrackX, activeSliderTrackW);
             } else {
                 activeSlider = null;
@@ -88,16 +98,13 @@ public class ClickGuiScreen extends Screen {
 
         context.fill(0, 0, this.width, this.height, 0x80000000);
 
-        // Main panel
         RenderUtils.roundedRect(context, panelX, panelY, panelW, panelH, 8, 0xF218181E);
         RenderUtils.roundedOutline(context, panelX, panelY, panelW, panelH, 8, 0x28FFFFFF);
 
-        // Header bar
         context.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 25, 0xFF1E1E26);
         context.fill(panelX + 1, panelY + 25, panelX + panelW - 1, panelY + 26, 0xFF2E2E3A);
         SmoothFont.drawShadow(context, "sos0chek", panelX + 10, panelY + 8, ACCENT);
 
-        // Category pills
         int tabX = panelX + 78;
         int tabY = panelY + 4;
         int tabH = 18;
@@ -118,14 +125,12 @@ public class ClickGuiScreen extends Screen {
             tabX += tw + 4;
         }
 
-        // Close button
         int closeX = panelX + panelW - 22;
         int closeY = panelY + 5;
         boolean closeHover = mouseX >= closeX && mouseX <= closeX + 16 && mouseY >= closeY && mouseY <= closeY + 16;
         RenderUtils.roundedRect(context, closeX, closeY, 16, 16, 4, closeHover ? 0xFF4A2328 : 0xFF272732);
         SmoothFont.drawCentered(context, "x", closeX + 8, closeY + 4, closeHover ? 0xFFF87171 : 0xFFA1A1AA);
 
-        // Scissor content area
         context.enableScissor(contentX, contentY, contentX + contentW, contentY + contentH);
 
         if (selectedCategory == Category.CONFIGS) {
@@ -171,10 +176,7 @@ public class ClickGuiScreen extends Screen {
                 int col = i % 2;
                 int cardX = contentX + col * (colW + gap);
                 int cardY = colY[col];
-
-                boolean hasSliders = module.isEnabled() && !module.getSliders().isEmpty();
-                int slidersCount = hasSliders ? module.getSliders().size() : 0;
-                int cardH = 22 + (slidersCount > 0 ? slidersCount * 17 + 2 : 0);
+                int cardH = getCardHeight(module);
 
                 if (cardY + cardH > contentY + contentH) continue;
 
@@ -198,10 +200,20 @@ public class ClickGuiScreen extends Screen {
 
                 RenderUtils.toggle(context, cardX + colW - 28, cardY + 6, tAnim, ACCENT);
 
-                if (slidersCount > 0) {
+                if (module.isEnabled()) {
                     int sY = cardY + 24;
                     int trackX = cardX + 8;
                     int trackW = colW - 16;
+
+                    // Булевы переключатели
+                    for (BooleanSetting b : module.getBooleans()) {
+                        SmoothFont.drawShadow(context, b.getName(), trackX, sY + 1, 0xFFD4D4D8);
+                        RenderUtils.toggle(context, cardX + colW - 28, sY, b.getValue() ? 1f : 0f, ACCENT);
+                        sY += 15;
+                    }
+                    if (!module.getBooleans().isEmpty()) sY += 2;
+
+                    // Слайдеры
                     for (Slider slider : module.getSliders()) {
                         SmoothFont.drawShadow(context, slider.getName(), trackX, sY, 0xFFA1A1AA);
                         String val = slider.getFormattedValue();
@@ -258,7 +270,6 @@ public class ClickGuiScreen extends Screen {
         int gap = 8;
         int colW = (contentW - gap) / 2;
 
-        // Close button
         int closeX = panelX + panelW - 22;
         int closeY = panelY + 5;
         if (isInside(mouseX, mouseY, closeX, closeY, 16, 16)) {
@@ -266,7 +277,6 @@ public class ClickGuiScreen extends Screen {
             return true;
         }
 
-        // Category tabs
         int tabX = panelX + 78;
         int tabY = panelY + 4;
         for (Category cat : Category.values()) {
@@ -315,10 +325,7 @@ public class ClickGuiScreen extends Screen {
             int col = i % 2;
             int cardX = contentX + col * (colW + gap);
             int cardY = colY[col];
-
-            boolean hasSliders = module.isEnabled() && !module.getSliders().isEmpty();
-            int slidersCount = hasSliders ? module.getSliders().size() : 0;
-            int cardH = 22 + (slidersCount > 0 ? slidersCount * 17 + 2 : 0);
+            int cardH = getCardHeight(module);
 
             if (cardY + cardH > contentY + contentH) continue;
 
@@ -330,10 +337,21 @@ public class ClickGuiScreen extends Screen {
                 return true;
             }
 
-            if (slidersCount > 0) {
+            if (module.isEnabled()) {
                 int sY = cardY + 24;
                 int trackX = cardX + 8;
                 int trackW = colW - 16;
+
+                for (BooleanSetting b : module.getBooleans()) {
+                    if (button == 0 && isInside(mouseX, mouseY, trackX, sY - 2, trackW, 14)) {
+                        b.toggle();
+                        Sos0chekClient.configManager.save();
+                        return true;
+                    }
+                    sY += 15;
+                }
+                if (!module.getBooleans().isEmpty()) sY += 2;
+
                 for (Slider slider : module.getSliders()) {
                     if (button == 0 && isInside(mouseX, mouseY, trackX, sY + 7, trackW, 10)) {
                         activeSlider = slider;
@@ -345,6 +363,7 @@ public class ClickGuiScreen extends Screen {
                     sY += 17;
                 }
             }
+
             colY[col] += cardH + 6;
         }
         return super.mouseClicked(click, doubled);
