@@ -19,7 +19,8 @@ import java.util.List;
 import java.util.Map;
 
 public class ClickGuiScreen extends Screen {
-    private Category selectedCategory = Category.HUD;
+    private static Category lastCategory = Category.HUD;
+    private Category selectedCategory = lastCategory;
     private Slider activeSlider = null;
     private TextFieldWidget configField;
     private final Map<String, Float> animMap = new HashMap<>();
