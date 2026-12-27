@@ -13,7 +13,6 @@ public class WorldVisualsModule extends Module {
     public WorldVisualsModule() {
         super("WorldVisuals", "Time of day", Category.VISUALS);
         INSTANCE = this;
-
         timeSlider = addSlider("Time", 0, 24000, 100, 6000);
     }
 
