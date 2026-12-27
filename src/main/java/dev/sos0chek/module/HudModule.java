@@ -8,11 +8,10 @@ import net.minecraft.client.gui.DrawContext;
 public abstract class HudModule extends Module {
     protected int x = 8;
     protected int y = 8;
-    protected final Slider scaleSlider;
+    protected float scale = 1.0f;
 
     public HudModule(String name, String description) {
         super(name, description, Category.HUD);
-        this.scaleSlider = addSlider("Scale", 0.5f, 2.0f, 0.1f, 1.0f);
     }
 
     public int getX() { return x; }
@@ -20,32 +19,33 @@ public abstract class HudModule extends Module {
     public void setX(int x) { this.x = x; }
     public void setY(int y) { this.y = y; }
 
-    public float getScale() {
-        return scaleSlider.getValue();
+    public float getScale() { return scale; }
+
+    public void setScale(float s) {
+        this.scale = Math.max(0.5f, Math.min(2.0f, s));
     }
 
     public int getVisualWidth(MinecraftClient client) {
-        return Math.max(1, Math.round(getWidth(client) * getScale()));
+        return Math.max(1, Math.round(getWidth(client) * scale));
     }
 
     public int getVisualHeight(MinecraftClient client) {
-        return Math.max(1, Math.round(getHeight(client) * getScale()));
+        return Math.max(1, Math.round(getHeight(client) * scale));
     }
 
     public abstract int getWidth(MinecraftClient client);
     public abstract int getHeight(MinecraftClient client);
     public abstract void renderContent(DrawContext context, float tickDelta, boolean editMode);
 
-    private void applyScale(DrawContext context, float scale) {
+    private void applyScale(DrawContext context, float s) {
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(x, y);
-        context.getMatrices().scale(scale, scale);
+        context.getMatrices().scale(s, s);
         context.getMatrices().translate(-x, -y);
     }
 
     @Override
     public void onRender(DrawContext context, float tickDelta) {
-        float scale = getScale();
         if (Math.abs(scale - 1.0f) > 0.001f) {
             applyScale(context, scale);
             renderContent(context, tickDelta, false);
@@ -59,7 +59,6 @@ public abstract class HudModule extends Module {
         MinecraftClient client = MinecraftClient.getInstance();
         int vw = getVisualWidth(client);
         int vh = getVisualHeight(client);
-        float scale = getScale();
 
         if (Math.abs(scale - 1.0f) > 0.001f) {
             applyScale(context, scale);
@@ -80,10 +79,9 @@ public abstract class HudModule extends Module {
         if (hovered || dragging) {
             String pos = x + ", " + y + "  (" + String.format("%.1fx", scale) + ")";
             int pw = SmoothFont.getWidth(pos) + 8;
-            int px = x;
             int py = Math.max(0, y - 13);
-            RenderUtils.roundedRect(context, px, py, pw, 12, 3, 0xFF4F6BFF);
-            SmoothFont.drawShadow(context, pos, px + 4, py + 2, 0xFFFFFFFF);
+            RenderUtils.roundedRect(context, x, py, pw, 12, 3, 0xFF4F6BFF);
+            SmoothFont.drawShadow(context, pos, x + 4, py + 2, 0xFFFFFFFF);
         }
     }
 }
