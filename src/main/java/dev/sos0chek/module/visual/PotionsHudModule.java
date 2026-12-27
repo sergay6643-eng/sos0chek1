@@ -15,8 +15,8 @@ import java.util.List;
 public class PotionsHudModule extends HudModule {
     public PotionsHudModule() {
         super("PotionsHud", "Shows active potion effects");
-        this.x = 240;
-        this.y = 60;
+        this.x = 8;
+        this.y = 130;
     }
 
     private List<StatusEffectInstance> getEffects(MinecraftClient client) {
@@ -36,22 +36,22 @@ public class PotionsHudModule extends HudModule {
             int s = ticks / 20;
             dur = String.format("%d:%02d", s / 60, s % 60);
         }
-        return name + "  " + dur;
+        return name + " " + dur;
     }
 
     @Override
     public int getWidth(MinecraftClient client) {
         List<StatusEffectInstance> effects = getEffects(client);
-        if (effects.isEmpty()) return 100;
+        if (effects.isEmpty()) return 84;
         int max = 0;
         for (StatusEffectInstance e : effects) max = Math.max(max, SmoothFont.getWidth(formatEffect(e)));
-        return max + 18;
+        return max + 14;
     }
 
     @Override
     public int getHeight(MinecraftClient client) {
         List<StatusEffectInstance> effects = getEffects(client);
-        return effects.isEmpty() ? 20 : effects.size() * 16 + 8;
+        return effects.isEmpty() ? 18 : effects.size() * 13 + 8;
     }
 
     @Override
@@ -62,19 +62,19 @@ public class PotionsHudModule extends HudModule {
         int w = getWidth(client);
         int h = getHeight(client);
 
-        RenderUtils.roundedRect(context, x, y, w, h, 8, 0xC818181E);
-        RenderUtils.roundedOutline(context, x, y, w, h, 8, 0x18FFFFFF);
+        RenderUtils.roundedRect(context, x, y, w, h, 5, 0xC818181E);
+        RenderUtils.roundedOutline(context, x, y, w, h, 5, 0x18FFFFFF);
 
         if (effects.isEmpty()) {
-            if (editMode) SmoothFont.drawShadow(context, "PotionsHud", x + 8, y + 6, 0xFF888899);
+            if (editMode) SmoothFont.drawShadow(context, "Potions", x + 6, y + 5, 0xFF888899);
             return;
         }
 
-        int rowY = y + 5;
+        int rowY = y + 4;
         for (StatusEffectInstance e : effects) {
-            RenderUtils.roundedRect(context, x + 6, rowY + 2, 4, 4, 2, 0xFF4F6BFF);
-            SmoothFont.drawShadow(context, formatEffect(e), x + 14, rowY, 0xFFE4E4E7);
-            rowY += 16;
+            context.fill(x + 6, rowY + 3, x + 9, rowY + 6, 0xFF4F6BFF);
+            SmoothFont.drawShadow(context, formatEffect(e), x + 12, rowY, 0xFFE4E4E7);
+            rowY += 13;
         }
     }
 }
