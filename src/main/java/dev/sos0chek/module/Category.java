@@ -3,6 +3,7 @@ package dev.sos0chek.module;
 public enum Category {
     HUD("HUD"),
     VISUALS("Visuals"),
+    UTILITY("Utility"),
     CONFIGS("Configs");
 
     private final String displayName;
