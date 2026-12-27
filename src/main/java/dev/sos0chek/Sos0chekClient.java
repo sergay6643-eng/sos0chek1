@@ -108,7 +108,6 @@ public class Sos0chekClient implements ClientModInitializer {
         boolean leftClicked = leftDown && !mouseLeftWasDown;
         boolean leftReleased = !leftDown && mouseLeftWasDown;
 
-        // ПКМ по модулю -> открыть/переключить ползунок масштаба
         if (rightClicked && scalingHud == null) {
             List<Module> modules = moduleManager.getModules();
             for (int i = modules.size() - 1; i >= 0; i--) {
@@ -128,7 +127,6 @@ public class Sos0chekClient implements ClientModInitializer {
             draggingScale = false;
         }
 
-        // Если открыт ползунок масштаба — обрабатываем его в приоритете
         if (scalingHud != null) {
             int popupW = 130;
             int popupH = 26;
@@ -147,7 +145,7 @@ public class Sos0chekClient implements ClientModInitializer {
             if (draggingScale && leftDown) {
                 float pct = (float) ((mouseX - scaleTrackX) / (double) Math.max(1, scaleTrackW));
                 pct = Math.max(0f, Math.min(1f, pct));
-                float newScale = 0.5f + pct * 1.5f; // 0.5 .. 2.0
+                float newScale = 0.5f + pct * 1.5f;
                 scalingHud.setScale(newScale);
             }
 
@@ -157,7 +155,6 @@ public class Sos0chekClient implements ClientModInitializer {
             }
         }
 
-        // Перетаскивание модуля ЛКМ (если не тянем ползунок масштаба)
         if (!draggingScale) {
             if (leftClicked) {
                 List<Module> modules = moduleManager.getModules();
@@ -197,7 +194,6 @@ public class Sos0chekClient implements ClientModInitializer {
         mouseLeftWasDown = leftDown;
         mouseRightWasDown = rightDown;
 
-        // Подсказка
         String hint = "HUD Layout  •  LMB: drag  •  RMB: resize  •  Close chat to save";
         int hintWidth = SmoothFont.getWidth(hint) + 16;
         int hintX = (client.getWindow().getScaledWidth() - hintWidth) / 2;
@@ -207,7 +203,6 @@ public class Sos0chekClient implements ClientModInitializer {
         RenderUtils.roundedOutline(context, hintX, hintY, hintWidth, 18, 5, 0x554F6BFF);
         SmoothFont.drawCentered(context, hint, hintX + hintWidth / 2, hintY + 5, 0xFF93C5FD);
 
-        // Рисуем все HUD модули
         for (Module m : moduleManager.getModules()) {
             if (m instanceof HudModule hm) {
                 int vw = hm.getVisualWidth(client);
@@ -219,7 +214,6 @@ public class Sos0chekClient implements ClientModInitializer {
             }
         }
 
-        // Рисуем плавающий ползунок масштаба
         if (scalingHud != null) {
             int popupW = 130;
             int popupH = 26;
