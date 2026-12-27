@@ -1,19 +1,21 @@
 package dev.sos0chek.module.visual;
 
 import dev.sos0chek.module.HudModule;
+import dev.sos0chek.utils.RenderUtils;
+import dev.sos0chek.utils.SmoothFont;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 
 public class CoordinatesModule extends HudModule {
     public CoordinatesModule() {
         super("Coordinates", "Shows XYZ coordinates");
-        this.x = 4;
-        this.y = 22;
+        this.x = 10;
+        this.y = 36;
     }
 
     private String getText(MinecraftClient client) {
-        if (client.player == null) return "XYZ: 0 / 0 / 0";
-        return String.format("XYZ: %d / %d / %d",
+        if (client.player == null) return "XYZ  0 / 0 / 0";
+        return String.format("XYZ  %d / %d / %d",
                 client.player.getBlockX(),
                 client.player.getBlockY(),
                 client.player.getBlockZ());
@@ -21,12 +23,12 @@ public class CoordinatesModule extends HudModule {
 
     @Override
     public int getWidth(MinecraftClient client) {
-        return client.textRenderer.getWidth(getText(client)) + 8;
+        return SmoothFont.getWidth(getText(client)) + 18;
     }
 
     @Override
     public int getHeight(MinecraftClient client) {
-        return 14;
+        return 20;
     }
 
     @Override
@@ -35,7 +37,9 @@ public class CoordinatesModule extends HudModule {
         if (!editMode && client.player == null) return;
         String text = getText(client);
         int w = getWidth(client);
-        context.fill(x, y, x + w, y + 14, 0x80000000);
-        context.drawTextWithShadow(client.textRenderer, text, x + 4, y + 3, 0xFFFFFFFF);
+
+        RenderUtils.roundedRect(context, x, y, w, 20, 6, 0xC818181E);
+        RenderUtils.roundedOutline(context, x, y, w, 20, 6, 0x18FFFFFF);
+        SmoothFont.drawShadow(context, text, x + 9, y + 5, 0xFFE4E4E7);
     }
 }
