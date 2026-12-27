@@ -1,6 +1,6 @@
 package dev.sos0chek.mixin;
 
-import dev.sos0chek.module.visual.InventoryPresetModule;
+import dev.sos0chek.module.utility.InventoryPresetModule;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
