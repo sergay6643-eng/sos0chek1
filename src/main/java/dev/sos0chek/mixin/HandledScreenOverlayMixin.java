@@ -14,14 +14,12 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.ContainerComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.slot.Slot;
+import net.minecraft.util.collection.DefaultedList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Mixin(HandledScreen.class)
 public abstract class HandledScreenOverlayMixin {
@@ -49,7 +47,6 @@ public abstract class HandledScreenOverlayMixin {
                 int sx = this.x + slot.x;
                 int sy = this.y + slot.y;
 
-                // progress = 1.0 (только начался) -> красный, 0.0 (готов) -> зелёный
                 int color = RenderUtils.lerpColor(0xFF4ADE80, 0xFFF87171, progress);
                 int fillColor = (color & 0xFFFFFF) | 0x88000000;
                 context.fill(sx, sy, sx + 16, sy + 16, fillColor);
@@ -70,7 +67,8 @@ public abstract class HandledScreenOverlayMixin {
                     Block block = Block.getBlockFromItem(stack.getItem());
 
                     if (container != null && block instanceof ShulkerBoxBlock) {
-                        List<ItemStack> items = new ArrayList<>();
+                        // ИСПРАВЛЕНИЕ: copyTo требует DefaultedList<ItemStack>
+                        DefaultedList<ItemStack> items = DefaultedList.ofSize(27, ItemStack.EMPTY);
                         container.copyTo(items);
 
                         int cols = 9;
