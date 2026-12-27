@@ -1,5 +1,7 @@
 package dev.sos0chek.module;
 
+import dev.sos0chek.module.hud.*;
+import dev.sos0chek.module.utility.*;
 import dev.sos0chek.module.visual.*;
 
 import java.util.ArrayList;
@@ -9,29 +11,27 @@ public class ModuleManager {
     private final List<Module> modules = new ArrayList<>();
 
     public void init() {
+        // HUD
         register(new WatermarkModule());
         register(new CoordinatesModule());
         register(new FpsModule());
         register(new PingModule());
         register(new ArmorHudModule());
         register(new ArrayListModule());
-        register(new FullbrightModule());
         register(new PotionsHudModule());
+
+        // Visuals
+        register(new FullbrightModule());
         register(new WorldVisualsModule());
+
+        // Utility
         register(new ItemScrollerModule());
+        register(new InventoryPresetModule());
     }
 
-    public void register(Module module) {
-        modules.add(module);
-    }
-
-    public List<Module> getModules() {
-        return modules;
-    }
-
+    public void register(Module module) { modules.add(module); }
+    public List<Module> getModules() { return modules; }
     public List<Module> getModulesByCategory(Category category) {
-        return modules.stream()
-                .filter(m -> m.getCategory() == category)
-                .toList();
+        return modules.stream().filter(m -> m.getCategory() == category).toList();
     }
 }
