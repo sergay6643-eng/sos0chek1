@@ -1,6 +1,6 @@
 package dev.sos0chek.mixin;
 
-import dev.sos0chek.module.utility.InventoryPresetModule;
+import dev.sos0chek.gui.PresetManagerScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -18,7 +18,7 @@ public abstract class InventoryButtonMixin {
     @Shadow protected int backgroundWidth;
 
     @Inject(method = "init", at = @At("TAIL"))
-    private void sos0chek$addButtons(CallbackInfo ci) {
+    private void sos0chek$addButton(CallbackInfo ci) {
         HandledScreen<?> screen = (HandledScreen<?>) (Object) this;
         ScreenInvoker invoker = (ScreenInvoker) screen;
         MinecraftClient client = MinecraftClient.getInstance();
@@ -32,21 +32,8 @@ public abstract class InventoryButtonMixin {
         int by = this.y + 6;
 
         invoker.sos0chek$addDrawableChild(ButtonWidget.builder(
-                Text.literal("Save Preset"),
-                button -> {
-                    if (InventoryPresetModule.INSTANCE != null) {
-                        InventoryPresetModule.INSTANCE.savePreset();
-                    }
-                }
+                Text.literal("Presets"),
+                button -> MinecraftClient.getInstance().setScreen(new PresetManagerScreen(screen))
         ).dimensions(bx, by, btnW, btnH).build());
-
-        invoker.sos0chek$addDrawableChild(ButtonWidget.builder(
-                Text.literal("Load Preset"),
-                button -> {
-                    if (InventoryPresetModule.INSTANCE != null) {
-                        InventoryPresetModule.INSTANCE.loadPreset();
-                    }
-                }
-        ).dimensions(bx, by + btnH + 4, btnW, btnH).build());
     }
 }
