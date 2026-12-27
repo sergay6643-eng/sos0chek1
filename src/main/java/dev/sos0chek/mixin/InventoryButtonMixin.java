@@ -10,12 +10,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HandledScreen.class)
-public class InventoryButtonMixin {
+public abstract class InventoryButtonMixin {
     @Inject(method = "init", at = @At("TAIL"))
     private void sos0chek$addButtons(CallbackInfo ci) {
         HandledScreen<?> screen = (HandledScreen<?>) (Object) this;
+        ScreenInvoker invoker = (ScreenInvoker) screen;
 
-        screen.addDrawableChild(ButtonWidget.builder(
+        invoker.sos0chek$addDrawableChild(ButtonWidget.builder(
                 Text.literal("Save Preset"),
                 button -> {
                     if (InventoryPresetModule.INSTANCE != null) {
@@ -24,7 +25,7 @@ public class InventoryButtonMixin {
                 }
         ).dimensions(10, 10, 80, 20).build());
 
-        screen.addDrawableChild(ButtonWidget.builder(
+        invoker.sos0chek$addDrawableChild(ButtonWidget.builder(
                 Text.literal("Load Preset"),
                 button -> {
                     if (InventoryPresetModule.INSTANCE != null) {
